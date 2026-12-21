@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, X } from '@lucide/vue'
-import type { OrderFilters, OrderStatus, SortField } from '../../types/orders'
+import type { OrderFilters, OrderStatus, SortField } from '../../types/order.types'
 
 defineProps<{ filters: OrderFilters, disabled: boolean }>()
 defineEmits<{
@@ -17,36 +17,28 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
     <div class="statuses" role="group" aria-label="Filter by status">
       <span class="label">Status</span>
       <button :disabled="disabled" :aria-pressed="!filters.status" @click="$emit('status')">All</button>
-      <button
-        v-for="status in statuses" :key="status" :disabled="disabled"
-        :aria-pressed="filters.status === status" @click="$emit('status', status)"
-      >{{ status }}</button>
+      <button v-for="status in statuses" :key="status" :disabled="disabled" :aria-pressed="filters.status === status"
+        @click="$emit('status', status)">{{ status }}</button>
     </div>
     <div class="date">
       <label for="filter-date" class="label">Due date</label>
-      <input
-        id="filter-date" type="date" :value="filters.dueDate ?? ''" :disabled="disabled"
-        @change="$emit('dueDate', ($event.target as HTMLInputElement).value)"
-      />
-      <button v-if="filters.dueDate" class="icon-btn" aria-label="Clear due date"
-        :disabled="disabled" @click="$emit('dueDate', '')">
+      <input id="filter-date" type="date" :value="filters.dueDate ?? ''" :disabled="disabled"
+        @change="$emit('dueDate', ($event.target as HTMLInputElement).value)" />
+      <button v-if="filters.dueDate" class="icon-btn" aria-label="Clear due date" :disabled="disabled"
+        @click="$emit('dueDate', '')">
         <X :size="17" aria-hidden="true" />
       </button>
     </div>
     <div class="sort">
       <label for="sort-field" class="label">Sort by</label>
-      <select
-        id="sort-field" :value="filters.sortBy" :disabled="disabled"
-        @change="$emit('sort', ($event.target as HTMLSelectElement).value as SortField)"
-      >
+      <select id="sort-field" :value="filters.sortBy" :disabled="disabled"
+        @change="$emit('sort', ($event.target as HTMLSelectElement).value as SortField)">
         <option value="status">Status</option>
         <option value="dueDate">Due date</option>
         <option value="priorityScore">Priority</option>
       </select>
-      <button
-        class="icon-btn" :disabled="disabled" @click="$emit('sort', filters.sortBy)"
-        :aria-label="filters.direction === 'asc' ? 'Sort descending' : 'Sort ascending'"
-      >
+      <button class="icon-btn" :disabled="disabled" @click="$emit('sort', filters.sortBy)"
+        :aria-label="filters.direction === 'asc' ? 'Sort descending' : 'Sort ascending'">
         <component :is="filters.direction === 'asc' ? ArrowUp : ArrowDown" :size="18" aria-hidden="true" />
       </button>
     </div>
@@ -54,8 +46,22 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
 </template>
 
 <style scoped>
-.toolbar, .statuses, .date, .sort { display: flex; align-items: center; gap: 0.5rem; }
-.toolbar { justify-content: space-between; gap: 0.75rem; padding: 1rem 1.25rem; flex-wrap: wrap; }
+.toolbar,
+.statuses,
+.date,
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toolbar {
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  flex-wrap: wrap;
+}
+
 .label {
   color: var(--muted);
   font-size: 0.71875rem;
@@ -64,8 +70,14 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
   text-transform: uppercase;
   margin-right: 0.25rem;
 }
-.statuses { flex-wrap: wrap; }
-.statuses button, input, select {
+
+.statuses {
+  flex-wrap: wrap;
+}
+
+.statuses button,
+input,
+select {
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 0.6rem;
@@ -75,28 +87,84 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
   font-weight: 500;
   min-width: 0;
 }
-.statuses button { border-radius: 2rem; padding-inline: 0.875rem; }
-.statuses button:enabled:hover, input:enabled:hover, select:enabled:hover { border-color: #98b4a5; }
+
+.statuses button {
+  border-radius: 2rem;
+  padding-inline: 0.875rem;
+}
+
+.statuses button:enabled:hover,
+input:enabled:hover,
+select:enabled:hover {
+  border-color: #98b4a5;
+}
+
 .statuses button[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--surface);
 }
-.sort { display: none; }
-@media (max-width: 54rem) {
-  .toolbar { padding: 1rem; }
-  .sort { display: flex; }
-  .statuses { width: 100%; }
-  input, select { font-size: 1rem; min-height: 2.5rem; }
-  .statuses button { min-height: 2.5rem; }
+
+.sort {
+  display: none;
 }
+
+@media (max-width: 54rem) {
+  .toolbar {
+    padding: 1rem;
+  }
+
+  .sort {
+    display: flex;
+  }
+
+  .statuses {
+    width: 100%;
+  }
+
+  input,
+  select {
+    font-size: 1rem;
+    min-height: 2.5rem;
+  }
+
+  .statuses button {
+    min-height: 2.5rem;
+  }
+}
+
 @media (max-width: 36rem) {
-  .toolbar { padding: 0.75rem; gap: 0.625rem; }
-  .statuses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .statuses .label { display: none; }
-  .statuses button { padding-inline: 0.25rem; }
-  .date, .sort { width: 100%; }
-  .label { width: 4rem; flex: none; }
-  input, select { flex: 1; }
+  .toolbar {
+    padding: 0.75rem;
+    gap: 0.625rem;
+  }
+
+  .statuses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statuses .label {
+    display: none;
+  }
+
+  .statuses button {
+    padding-inline: 0.25rem;
+  }
+
+  .date,
+  .sort {
+    width: 100%;
+  }
+
+  .label {
+    width: 4rem;
+    flex: none;
+  }
+
+  input,
+  select {
+    flex: 1;
+  }
 }
 </style>

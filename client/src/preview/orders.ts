@@ -1,4 +1,4 @@
-import type { OrderPage } from '../types/orders'
+import type { OrderPage } from '../types/order.types'
 
 // Static examples for layout review only. No backend records or session data.
 export const examplePage: OrderPage = {
