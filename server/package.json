@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/main.ts",
+    "setup": "node --env-file-if-exists=../.env --import tsx src/db/setup.ts && npm run db:init && npm run db:seed",
+    "dev": "node --env-file-if-exists=../.env --watch --import tsx src/server.ts",
+    "start": "node --env-file-if-exists=../.env dist/server.js --serve-ui",
+    "db:init": "node --env-file-if-exists=../.env --import tsx src/db/init.ts",
+    "db:seed": "node --env-file-if-exists=../.env --import tsx src/db/run-seed.ts",
     "typecheck": "tsc --noEmit",
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\"",
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/main.js",
-    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --runInBand --passWithNoTests"
+    "pretest": "node -e \"require('node:fs').rmSync('.test-dist', {recursive:true, force:true})\"",
+    "test": "tsc --outDir .test-dist && node --experimental-vm-modules ../node_modules/jest/bin/jest.js --runInBand"
   },
   "dependencies": {
     "argon2": "^0.44.0",
