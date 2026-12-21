@@ -8,5 +8,5 @@
     "rewriteRelativeImportExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "db/seed", "test"]
+  "include": ["src", "src/db/seed", "test", "config"]
 }
