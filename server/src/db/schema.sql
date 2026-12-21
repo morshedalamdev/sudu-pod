@@ -15,12 +15,12 @@ CREATE TABLE IF NOT EXISTS sessions(
     revoked_at TEXT
 ) STRICT;
 
-CREATE TABLE IF NOT EXISTS logs(
+CREATE TABLE IF NOT EXISTS logs (
     id INTEGER PRIMARY KEY,
     actor_id INTEGER NOT NULL REFERENCES users(id),
     action TEXT NOT NULL,
     resource_type TEXT NOT NULL,
-    resource_id INTEGER NOT NULL,
+    resource_id TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) STRICT;
 

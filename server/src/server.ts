@@ -1,5 +1,3 @@
-import { fileURLToPath } from 'node:url'
-
 import { createApp } from './app.ts'
 import { openDatabase } from './db/index.ts'
 import { authConfig } from './config/env.ts'

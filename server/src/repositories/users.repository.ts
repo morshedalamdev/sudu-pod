@@ -32,7 +32,7 @@ export class AuthRepository {
 
     private record(session: Session, action: 'auth.login' | 'auth.refresh' | 'auth.logout') {
         this.db.prepare(`
-            INSERT INTO change_log (actor_id, action, resource_type, resource_id)
+            INSERT INTO logs (actor_id, action, resource_type, resource_id)
             VALUES (?, ?, 'session', ?)
         `).run(session.userId, action, session.sessionId);
     }
