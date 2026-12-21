@@ -1,11 +1,19 @@
 import express from 'express'
-import { authRouter } from './modules/auth/auth.routes.ts'
-import { ordersRouter } from './modules/orders/orders.routes.ts'
+import type { Database } from 'better-sqlite3'
 
-export const app = express()
+import type { AuthConfig } from './config/env.ts'
+import { handleError } from './middlewares/error.middleware.ts'
+import { apiRouter } from './routes/index.ts'
 
-app.disable('x-powered-by')
-app.use(express.json())
-app.use('/api/auth', authRouter)
-// Phase 2 adds the access-token guard here before any order routes exist.
-app.use('/api/orders', ordersRouter)
+export function createApp(db: Database, config: AuthConfig) {
+    const app = express();
+
+    app.disable('x-powered-by');
+    app.use('/api', apiRouter(db, config));
+    app.use((_req, res) => {
+        res.status(404).json({ message: 'Route not found.' })
+    });
+    app.use(handleError);
+
+    return app;
+}

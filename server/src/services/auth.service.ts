@@ -29,10 +29,16 @@ function issuedSession(user: User, tokens: TokenPair) {
 }
 
 export class AuthService {
+    private readonly repository: AuthRepository
+    private readonly key: AuthConfig['key']
+
     constructor(
-        private readonly repository: AuthRepository,
-        private readonly key: AuthConfig['key'],
-    ) { }
+        repository: AuthRepository,
+        key: AuthConfig['key']
+    ) {
+        this.repository = repository
+        this.key = key
+    }
 
     async login(credentials: Credentials) {
         const user = this.repository.findUser(credentials.username);

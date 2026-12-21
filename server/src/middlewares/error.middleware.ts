@@ -21,7 +21,7 @@ function validationResponse(error: ZodError, creatingOrder: boolean) {
 export const handleError: ErrorRequestHandler = (error, req, res, next) => {
     if (res.headersSent) return next(error);
 
-    switch (error) {
+    switch (true) {
         case error instanceof InvalidCredentialsError:
             res.status(401).json({ message: 'Invalid username or password.' });
             break;

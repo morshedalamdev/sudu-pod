@@ -6,7 +6,11 @@ type StoredSession = Session & { refreshTokenHash: string; expiresAt: string };
 type ActiveUser = { username: string; expiresAt: string }
 
 export class AuthRepository {
-    constructor(private readonly db: Database) { }
+    private readonly db: Database
+
+    constructor(db: Database) {
+        this.db = db
+    }
 
     findUser(username: string) {
         return this.db.prepare<[string], User & { passwordHash: string }>(`

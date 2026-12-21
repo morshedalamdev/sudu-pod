@@ -31,12 +31,13 @@ export function authRouter(service: AuthService, config: AuthConfig, guards: Ret
         sendSession(res, await service.login(loginSchema.parse(req.body)));
     })
 
-    router.post('/refresh', guards.requireRefresh, async (req, res) => {
+    router.post('/refresh', guards.requireRefresh, async (_req, res) => {
         sendSession(res, await service.refresh(res.locals.refreshSession));
     })
 
-    router.post('/logout', guards.requireRefresh, async (req, res) => {
+    router.post('/logout', guards.requireAccess, async (_req, res) => {
         await service.logout(res.locals.session);
+
         res.clearCookie(cookieName, cookie);
         res.status(204).end();
     })

@@ -1,5 +1,5 @@
 export function authConfig(env: NodeJS.ProcessEnv) {
-    const secret = env.AUTH_SECRET;
+    const secret = env.JWT_SECRET;
     if (!secret || !/^[a-f0-9]{64}$/i.test(secret)) {
         throw new Error('Set JWT_SECRET to 32 random bytes encoded as 64 hex characters.')
     }
