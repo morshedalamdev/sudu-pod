@@ -26,6 +26,9 @@ test('create once across an access renewal, then start and complete the returned
   expect(app.get('dialog').element.open).toBe(false)
   expect(app.get('tbody').text()).toContain('Pending')
 
+  expect(app.get('.success-message').text())
+    .toBe('Order PO-42 created successfully.')
+
   for (const [action, status] of [['Start', 'In Progress'], ['Complete', 'Completed']] as const) {
     const button = app.get('tbody button')
     expect(button.text()).toContain(action)
@@ -60,6 +63,8 @@ test('a timeout survives a reload and Retry saved order reuses the original key 
   await reply('GET /api/orders', 200, page([order]))
   expect(restored.find('section').exists()).toBe(false)
   expect(restored.get('tbody').text()).toContain('Valve')
+  expect(restored.get('.success-message').text())
+    .toBe('Order PO-42 confirmed successfully.')
   expect(document.activeElement).toBe(restored.get('[aria-haspopup="dialog"]').element)
 
   const reopened = await dashboard(page([order]))

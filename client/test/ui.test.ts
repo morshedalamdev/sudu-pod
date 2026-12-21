@@ -19,7 +19,11 @@ test('loading blocks conflicting actions, a failed list can retry, and empty sta
   expect(app.get('[aria-haspopup="dialog"]').attributes('disabled')).toBeUndefined()
   expect(app.get('tbody [role="status"]').text()).toContain('No orders yet')
 
+  await app.get('#filter-date').setValue('2032-03-02')
+  await expectNoRequest()
   await app.get('#filter-date').setValue('2032-03-07')
+  await expectNoRequest()
+  await app.get('form.date').trigger('submit')
   const filtered = await reply('GET /api/orders', 200, page())
   expect(filtered.query.dueDate).toBe('2032-03-07')
   expect(app.get('tbody [role="status"]').text()).toContain('No matching orders')

@@ -13,7 +13,7 @@ if (!existsSync(file) && !process.env.JWT_SECRET && process.env.NODE_ENV !== 'pr
     }
 
     writeFileSync(file, lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
-    console.log('Created a private root .env for local development. Keep it out of Git.');
+    console.log('Created server/.env for local development. Keep it out of Git.');
     process.env.JWT_SECRET = secret;
 }
 

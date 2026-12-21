@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dashboard, order, page, reply } from './dashboard'
+import { dashboard, expectNoRequest, order, page, reply } from './dashboard'
 import type { Order } from '../src/types/order.types'
 
 const pump: Order = {
@@ -46,7 +46,10 @@ test('compact status sort resets page two and keeps the active status and date f
   expect(filtered.query.status).toBe('In Progress')
   expect(inProgress.attributes('aria-pressed')).toBe('true')
   await app.get('#filter-date').setValue(order.dueDate)
-  await reply('GET /api/orders', 200, first)
+  await expectNoRequest()
+  await app.get('form.date').trigger('submit')
+  const dated = await reply('GET /api/orders', 200, first)
+  expect(dated.query.dueDate).toBe(order.dueDate)
   await app.get('[aria-label="Next page"]').trigger('click')
   const next = await reply('GET /api/orders', 200, page(items.slice(10), { page: 2, total: 11 }))
   expect(next.query.page).toBe('2')

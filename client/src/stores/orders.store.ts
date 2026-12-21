@@ -182,9 +182,10 @@ export const useOrdersStore = defineStore('orders', () => {
         clearFormErrors();
 
         const stored = persistDraft(user.id, pending);
+        let saved: Order;
 
         try {
-            await create(pending.input, pending.key);
+            saved = await create(pending.input, pending.key);
         } catch (cause) {
             if (auth.user !== user) return false;
 
@@ -218,7 +219,7 @@ export const useOrdersStore = defineStore('orders', () => {
         draft.value = null;
 
         await load({ page: 1 });
-        return auth.user === user;
+        return auth.user === user ? saved : false;
     }
 
     async function retryCreate() {

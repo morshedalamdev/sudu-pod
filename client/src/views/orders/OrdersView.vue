@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { LogOut, Plus, UserRound } from '@lucide/vue'
 
 import CreateOrderDialog from '../../components/orders/CreateOrderDialog.vue'
@@ -13,6 +13,7 @@ import { useOrdersStore } from '../../stores/orders.store.js'
 
 const auth = useAuthStore();
 const orders = useOrdersStore();
+const successMessage = ref('')
 const dialog = useTemplateRef('dialog');
 const trigger = useTemplateRef('trigger');
 const retryButton = useTemplateRef('retryButton');
@@ -22,6 +23,7 @@ const blockingLabel = computed(() => {
 });
 
 function openDialog() {
+  successMessage.value = '';
   trigger.value?.focus();
   dialog.value?.open();
 }
@@ -33,6 +35,10 @@ async function createOrder(input: CreateOrder) {
   if (saved || orders.draft) {
     await nextTick();
     dialog.value?.close();
+  }
+
+  if (saved) {
+    successMessage.value = `Order PO-${saved.id} created successfully.`
   }
 }
 
@@ -50,7 +56,11 @@ async function resolveDraft(action: 'retry' | 'discard') {
   if (action === 'discard') {
     orders.discardDraft();
   } else {
-    await orders.retryCreate();
+    const saved = await orders.retryCreate()
+
+    if (saved) {
+      successMessage.value = `Order PO-${saved.id} confirmed successfully.`
+    }
 
     if (!orders.draft && orders.createError) {
       orders.actionError =
@@ -111,6 +121,10 @@ async function resolveDraft(action: 'retry' | 'discard') {
 
       <p v-if="auth.error" class="form-error" role="alert">
         {{ auth.error }}
+      </p>
+
+      <p role="status" aria-live="polite" class="success-message">
+        {{ successMessage }}
       </p>
 
       <section v-if="orders.draft" class="draft">
@@ -302,6 +316,17 @@ h1 {
 
 .draft button {
   margin: 0.75rem 0.5rem 0 0;
+}
+
+.success-message:not(:empty) {
+  background: var(--mint);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 550;
 }
 
 @media (max-width: 36rem) {

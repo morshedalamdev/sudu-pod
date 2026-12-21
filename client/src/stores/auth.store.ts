@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 
 import { ApiError, request } from '../lib/http'
 import { forgetDraft } from '../utils/draft'
@@ -47,6 +47,22 @@ export const useAuthStore = defineStore('auth', () => {
     const error = ref('');
 
     let refreshing: Promise<void> | undefined;
+
+    const channel = typeof BroadcastChannel !== 'undefined'
+        ? new BroadcastChannel('sudo-pod-auth')
+        : null;
+
+    if (channel) {
+        channel.onmessage = (event) => {
+            if (event.data !== 'logout') return;
+            session.value = null;
+            error.value = '';
+
+            forgetDraft();
+        };
+
+        onScopeDispose(() => channel.close());
+    }
 
     async function start(credentials?: Credentials) {
         if (busy.value || session.value) return;
@@ -155,6 +171,7 @@ export const useAuthStore = defineStore('auth', () => {
             }
 
             session.value = null;
+            channel?.postMessage('logout');
         } catch {
             if (session.value) {
                 error.value = 'Could not confirm logout. Try again.'

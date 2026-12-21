@@ -1,15 +1,43 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { ArrowDown, ArrowUp, X } from '@lucide/vue'
 import type { OrderFilters, OrderStatus, SortField } from '../../types/order.types'
 
-defineProps<{ filters: OrderFilters, disabled: boolean }>()
-defineEmits<{
+const props = defineProps<{
+  filters: OrderFilters
+  disabled: boolean
+}>();
+
+const emit = defineEmits<{
   status: [value?: OrderStatus]
   dueDate: [value: string]
   sort: [field: SortField]
-}>()
+}>();
 
-const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
+const statuses: OrderStatus[] = [
+  'Pending',
+  'In Progress',
+  'Completed'
+];
+const selectedDate = ref(props.filters.dueDate ?? '');
+
+watch(
+  () => props.filters.dueDate,
+  value => { selectedDate.value = value ?? '' }
+)
+
+function applyDate() {
+  if (props.disabled) return
+
+  if (selectedDate.value !== (props.filters.dueDate ?? '')) {
+    emit('dueDate', selectedDate.value);
+  }
+}
+
+function clearDate() {
+  selectedDate.value = '';
+  applyDate();
+}
 </script>
 
 <template>
@@ -21,13 +49,15 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
         @click="$emit('status', status)">{{ status }}</button>
     </div>
     <div class="date">
-      <label for="filter-date" class="label">Due date</label>
-      <input id="filter-date" type="date" :value="filters.dueDate ?? ''" :disabled="disabled"
-        @change="$emit('dueDate', ($event.target as HTMLInputElement).value)" />
-      <button v-if="filters.dueDate" class="icon-btn" aria-label="Clear due date" :disabled="disabled"
-        @click="$emit('dueDate', '')">
-        <X :size="17" aria-hidden="true" />
-      </button>
+      <form class="date" @submit.prevent="applyDate">
+        <label for="filter-date" class="label">Due date</label>
+        <input id="filter-date" v-model="selectedDate" type="date" :disabled="disabled" />
+        <button type="submit" class="btn" :disabled="disabled">Apply</button>
+        <button v-if="selectedDate || filters.dueDate" type="button" class="icon-btn" aria-label="Clear due date"
+          :disabled="disabled" @click="clearDate">
+          <X :size="17" aria-hidden="true" />
+        </button>
+      </form>
     </div>
     <div class="sort">
       <label for="sort-field" class="label">Sort by</label>
@@ -53,6 +83,12 @@ const statuses: OrderStatus[] = ['Pending', 'In Progress', 'Completed']
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.date .btn {
+  min-height: 2.125rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
 }
 
 .toolbar {
@@ -134,6 +170,23 @@ select:enabled:hover {
 }
 
 @media (max-width: 36rem) {
+  .date {
+    flex-wrap: wrap;
+  }
+
+  .date .label {
+    width: 100%;
+  }
+
+  .date input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .date .btn {
+    min-height: 2.5rem;
+  }
+
   .toolbar {
     padding: 0.75rem;
     gap: 0.625rem;

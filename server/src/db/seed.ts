@@ -10,7 +10,7 @@ export async function seed(
 
     const name = username.trim();
     if (!name || !password.trim()) {
-        throw new Error('Set SEED_USERNAME and SEED_PASSWORD for the first manager in the root .env or environment.')
+        throw new Error('Set SEED_USERNAME and SEED_PASSWORD in server/.env or the environment.')
     }
 
     const hashedPassword = await hash(password, { type: argon2id });
