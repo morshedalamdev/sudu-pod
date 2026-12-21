@@ -1,84 +1,98 @@
 # Production Order Dashboard
 
-A shift manager can see what’s due, start a job and mark it complete in one place. Each order shows its number, product, quantity, due date, status and suggested priority.
+A production order tells a team what to make, how much to make and when it’s due. This prototype for SuDu AI gives a shift manager one place to create orders, decide what to start next and record when work finishes. Each row shows the order number, product, quantity, status, due date and suggested priority.
 
-[Run locally](#run-locally) · [Try an order](#try-an-order) · [How it works](#how-it-works) · [Tests](#testing-strategy) · [AI Usage Log](#ai-usage-log)
+[Run locally](#run-locally) · [Try an order](#try-an-order) · [How it works](#how-it-works) · [Testing strategy](#testing-strategy) · [AI Usage Log](#ai-usage-log)
 
-## Why this matters on the factory floor
+## Try an order
 
-At shift handover, a manager can select **Pending**, pick tomorrow’s date and sort by **Priority** to see which jobs need attention first. The dashboard calculates a score for each order and records every status change. That cuts down on manual ranking and follow-up calls while leaving the manager in charge of the schedule. It’s one step toward SuDu AI’s goal of automating 80% of routine operations. A pilot could track minutes spent checking orders and the number of follow-up calls per shift to see how much time the team saves.
+Sign in with your manager account. If this is your first visit, [set up the dashboard](#run-locally) first. This example saves one order in your local copy.
+
+1. Select **All** and clear any due date filter. Choose **New order**.
+2. Enter **Valve** as the product, **100** as the quantity and **tomorrow’s date** using the calendar. Choose **Create order**.
+3. Look for a confirmation such as **Order PO-1 created successfully.** Your order number may differ. The new order starts as **Pending** with a priority of **80**.
+4. Find your order number and select **Start** when work begins. The status changes to **In Progress**. Select **Complete** when the job is finished.
+5. Reload the page and select **Completed**. Find the same order number. A completed order has no further action.
+
+You can use the keyboard throughout. Press **Tab** to move between controls, **Shift+Tab** to go back and **Escape** to close the form before saving. [Keyboard and screen layout checks](docs/system/frontend.md#accessibility) explain what to expect on a phone or with a keyboard.
+
+### Find the right work
+
+Choose **Status**, **Due date** or **Priority** to sort the list. Select the same heading again to reverse the order. On a phone, use **Sort by** and the arrow beside it.
+
+| What you want to do                       | How to do it                                                                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| See orders due on one day                 | Type a date or use the calendar, then choose **Apply** or press **Enter**. You can finish typing before the list changes.                                                                   |
+| Show every order again                    | Select **All** to clear the status and use the **×** beside the date to clear the day. Each filter works independently.                                                                     |
+| See the highest priorities first          | From the default view, select **Priority** twice. The first click sorts lowest first. On a phone, choose **Priority**, then press the arrow once.                                           |
+| Find an order after saving or starting it | Saving takes you to page one and keeps your filters. A new **Pending** order stays hidden under **Completed**. Select **All**, filter by its due date and look for the confirmation number. |
+| Browse a longer list                      | Use the page arrows or change **Rows** from 10 to 25, 50 or 100. The earliest due dates appear first by default.                                                                            |
+
+### What the priority score means
+
+A higher score suggests a job may need attention sooner. The [formula](docs/system/architecture.md#priority-score) combines order size and time until the deadline on a scale of 0 to 100. An order for 100 valves scores **80** if due tomorrow and **50** if due in 15 days. The score stays fixed after creation, so check the due date too. This prototype uses a simple rule and requires no external AI service.
+
+### If a save is interrupted
+
+If you see **Order unconfirmed**, reconnect and choose **Retry saved order**. The dashboard reuses the original request so the server can confirm an order it already saved without adding a duplicate. A successful retry shows the order number, for example **Order PO-1 confirmed successfully.**
+
+Keep the same tab open. The browser usually remembers the order details if you reload. If you see **Retry before reloading this tab**, reconnect and retry first. **Discard** removes the reminder and the option to retry. It cannot undo an order already saved. Resolve any unconfirmed order before signing out.
 
 ## Run locally
 
-Use **Node.js 24.x** (24.12 or newer) and **npm 11**. If you use nvm, run `nvm install` and `nvm use` in the project folder to select the version in [`.nvmrc`](.nvmrc).
+Use **Node.js 24.x** (at least 24.12) and **npm 11**. If you use nvm, run `nvm install` and `nvm use` from the project folder to select the version in [`.nvmrc`](.nvmrc).
 
-### First run
-
-Open a terminal in the project root, alongside `client/` and `server/`. Run these commands in Bash or Zsh.
+Download or clone this repository. Open a terminal in the folder containing `client/`, `server/` and `package-lock.json`. Run these commands in order to install the software, create the manager account and start the dashboard.
 
 ```sh
 npm ci
-mkdir -p server/data
 npm run setup -w server
 npm run dev
 ```
 
-1. Leave the terminal open. The last command starts both the dashboard and the API.
-2. Find your sign-in details in `server/.env`. Setup generates this private file for you. There’s no need to copy the example files.
-3. Open [the dashboard on port 5173](http://127.0.0.1:5173) and sign in with the values of `SEED_USERNAME` (normally `manager`) and `SEED_PASSWORD`.
-4. Expect **No orders yet**. A fresh setup creates one manager and an empty order list in `server/data/database.sqlite`.
+1. Leave the terminal open. The last command starts both the dashboard and the server.
+2. Open [the local dashboard](http://127.0.0.1:5173). In your editor, open the private file `server/.env` that setup generated.
+3. Enter the value of `SEED_USERNAME` (normally `manager`) and the generated `SEED_PASSWORD`. Keep this file private. A new database shows **No orders yet**.
+4. [Try the valve order](#try-an-order). Press **Ctrl+C** in the terminal when you finish. Next time, just run `npm run dev`.
 
-Press **Ctrl+C** to stop both processes. Next time, run just `npm run dev`. Repeating setup keeps existing orders and does not reset the manager’s password.
+Setup creates `server/data/` and `server/data/database.sqlite` automatically. Running setup again preserves the existing account and orders. Changing `SEED_PASSWORD` in the file won’t reset an existing account.
 
-**Testing the API directly?** The dashboard forwards `/api` to port **3000**. When following the [standalone examples](docs/system/api.md#run-the-examples) with this setup, use `API=http://127.0.0.1:3000/api` in place of the example’s port 3100. See [troubleshooting](docs/system/setup.md#troubleshooting) for setup issues.
+The dashboard uses port **5173** and sends requests to the server on **3000**. No client environment file is needed with these defaults. If a port is busy or sign-in fails, see [setup and troubleshooting](docs/system/setup.md#troubleshooting).
 
-## Try an order
+## Scope and assumptions
 
-This walkthrough saves one order in your local database. Start with **All** selected and the due date filter clear.
-
-1. Select **New order**. Enter **Valve**, a quantity of **100** and **tomorrow’s date** using the calendar. Choose **Create order**.
-2. Find the new order number. Its status should be **Pending** and its priority **80**.
-3. Choose **Start**. The status changes to **In Progress**. Choose **Complete** when the job is finished. A **Completed** order has no further action.
-4. Reload the page and filter by **Completed**. The same order should still be there.
-
-Select **Status**, **Due date** or **Priority** to sort the list. On a phone, use **Sort by**. If an order disappears after an update, check the filters. A job you just started leaves the **Pending** list.
-
-**If the connection drops while saving**, choose **Retry saved order** when you reconnect. The server recognizes the original submission and avoids creating a second order. If your browser allows storage, you can reload the same tab and still retry. **Discard** clears the retry and leaves any saved order in place.
-
-## What the dashboard assumes
-
-- The prototype has one manager account and one shared order list. A new sign-in replaces the previous session.
-- Product names need at least two characters after trimming spaces. Quantities must be positive and may include fractions.
-- Due dates must be after today on the plant’s calendar. The server’s time zone defines the plant’s day. The API uses `YYYY-MM-DD`.
-- Orders move forward one step at a time. The manager decides when work starts and finishes.
-- [Priority](docs/system/architecture.md#priority-score) is a rule-based score from 0 to 100. Larger orders and closer deadlines raise the score. An order for 100 units scores **80** if due tomorrow and **50** if due in 15 days. The score stays fixed after creation. No external AI service is involved.
+- Setup creates one manager account and one shared order list. Signing in again replaces the previous session. In supported browsers, signing out also signs out other tabs open at the same dashboard address in the same browser profile. Those tabs lose any unconfirmed order details.
+- A product name needs at least two characters after trimming spaces. Quantity must be greater than zero. Fractions such as `2.5` are allowed.
+- Due dates must be later than today at the plant. The server’s time zone defines the plant calendar. The API uses `YYYY-MM-DD`.
+- Orders move forward one step at a time. Check the product, quantity and due date before saving. After creation, only the status can change. Completed orders stay on the list.
+- The list refreshes after changes you make. Reload to see changes from another tab. If the list fails to load, select **Retry**.
 
 ## How it works
 
-**Vue 3 dashboard → Pinia stores → Axios → Express REST API → services → repositories → SQLite**
+When you choose **Start**, the server checks your session and confirms that the order is still pending. It records the change and a [log entry](docs/system/database.md) with the manager, action, order number and time. The dashboard shows the current status. If another request already started the order, you’ll see a conflict message and the dashboard will fetch the latest list.
 
-When a manager selects **Start**, the dashboard asks the server to move that order to **In Progress**. The server checks the session and the current status, then saves the change and its history together. If someone already started the order, the dashboard reports the conflict and reloads the list.
+**Vue dashboard → Pinia stores → Axios → Express REST API → order service → repository → SQLite**
 
-| Choice                                                                      | Why it fits                                                                                                                                                                                                                                                        |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Vue 3 and Pinia](docs/system/frontend.md#architecture)                     | The form, filters and list share the same order data and loading state. Vue updates the screen without a page reload.                                                                                                                                              |
-| [Node.js, Express and TypeScript](docs/system/architecture.md#request-flow) | Separating routes, order rules and database queries lets us test each decision independently. TypeScript checks the code and Zod validates incoming data.                                                                                                          |
-| [SQLite](docs/system/database.md)                                           | A single file keeps setup simple. Transactions save an order and its history together or roll both back. SQLite handles one writer at a time.                                                                                                                      |
-| [Authentication](docs/system/architecture.md#session-renewal)               | Argon2id protects stored passwords. An access token (JWT) expires within 15 minutes. The browser can renew access for up to seven days using an HTTP-only cookie. The API checks the session on every order request so it can reject signed-out users immediately. |
+| Technical choice                                                                 | Why it fits this project                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Vue 3, Pinia and Axios](docs/system/frontend.md#architecture)                   | Vue updates the screen in place. Pinia shares order and sign-in state across the page. Axios gives all requests the same timeout and error handling.                                                                         |
+| [Node.js, Express, TypeScript and Zod](docs/system/architecture.md#request-flow) | Keeping web requests, production rules and database queries separate makes the rules easier to test. TypeScript checks the code and Zod checks incoming data.                                                                |
+| [SQLite](docs/system/database.md)                                                | One file keeps installation simple. Each change and its activity record succeed or fail together. SQLite handles one writer at a time.                                                                                       |
+| [Authentication](docs/system/architecture.md#session-renewal)                    | Argon2id protects stored passwords. The server limits failed sign-ins and checks every order request. Access tokens (JWTs) last up to 15 minutes. A browser-managed cookie allows renewal for up to seven days from sign-in. |
 
-The protected order routes are [`GET /api/orders`](docs/system/api.md#3-list-orders), [`POST /api/orders`](docs/system/api.md#2-create-an-order) and [`PATCH /api/orders/:id`](docs/system/api.md#4-advance-production). The [database schema](server/src/db/schema.sql) and [manager seed](server/src/db/seed.ts) are included in the repository.
+The [API walkthrough](docs/system/api.md) covers sign-in, renewal and sign-out, plus the three protected order operations. Use [`GET /api/orders`](docs/system/api.md#3-list-orders) to list, [`POST /api/orders`](docs/system/api.md#2-create-an-order) to create and [`PATCH /api/orders/:id`](docs/system/api.md#4-advance-production) to advance an order. The repository includes the [database schema](server/src/db/schema.sql) and [manager seed](server/src/db/seed.ts).
 
 ### Scaling to thousands of orders
 
-The server filters and sorts the full list, then sends only the requested page (10 orders by default, up to 100). Order numbers break ties so equally ranked jobs appear in a consistent order.
+The server filters and sorts before sending one page of up to 100 rows. Order numbers break ties. A local check with 10,000 sample orders verified page boundaries and filtered totals. SQLite used indexes for due date and priority sorting. Sorting by workflow stage required an extra sort. Production traffic and simultaneous users still need load testing.
 
-A local check with 10,000 sample orders verified page boundaries and filtered totals. SQLite used indexes for due date and priority sorting. Sorting by workflow stage needed a temporary sort. A production load test should measure that query and later pages first. If skipping earlier rows gets slow, use the last sort value and order ID as a cursor.
+If later pages slow down, use the last sort value and order number to fetch the next page. If simultaneous writes queue up, move storage to PostgreSQL. Share sessions and login limits before distributing requests across multiple servers. Cache frequent reads only if measurements justify it, and invalidate those entries after writes.
 
-If simultaneous writes become a bottleneck, move storage to PostgreSQL. Share sessions and login limits before adding more API servers behind a load balancer. If orders need to scale independently, move the order rules, storage and history into a separate service behind the existing `/api/orders` routes. The [growth plan](docs/system/architecture.md#growth-path) covers caching and service boundaries.
+If order management needs to grow independently, move its rules, storage and activity records into a separate service behind the same `/api/orders` routes. The dashboard can keep its existing URLs. See the [growth plan](docs/system/architecture.md#growth-path).
 
 ## Testing strategy
 
-Run these checks from the project root after `npm ci`. The tests use their own data and require no running development server.
+The **48 automated tests** use their own data and can run with the development server stopped. After `npm ci`, run these checks from the project root.
 
 ```sh
 npm run typecheck
@@ -86,18 +100,13 @@ npm test
 npm run build
 ```
 
-| Tests                                                                                      | What they check                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [3 backend unit tests](server/test/orders.service.test.ts) · Jest                          | The order service passes the right filters to storage, prevents skipped stages and reports a conflict if an order changes during an update.                                         |
-| [33 API tests](docs/system/testing.md) · Jest                                              | Requests go through Express with a fresh in-memory SQLite database. The tests cover all six routes, including invalid orders, session renewal, duplicate retries and failed writes. |
-| [12 dashboard tests](docs/system/frontend.md#testing-strategy) · Vitest and Vue Test Utils | The actual views and stores receive controlled API responses. Tests check what the manager sees during sign-in, creation, sorting, paging and recovery from errors.                 |
+| Automated checks                                                                              | What they protect                                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [3 order service unit tests](server/test/orders.service.test.ts) with Jest                    | Correct filters and totals, prevention of skipped stages and detection of conflicting updates.                                                      |
+| [33 API tests](docs/system/testing.md) with Jest                                              | All six routes with a fresh in-memory database. These cover invalid orders, session renewal, duplicate submissions and recovery from failed writes. |
+| [12 dashboard tests](docs/system/frontend.md#testing-strategy) with Vitest and Vue Test Utils | Real views and stores with simulated server replies. They check sign-in, confirmations, recovery, sorting, filters, paging and error messages.      |
 
-Run `npm test -w client` or `npm test -w server` to check one side. For a browser check, open **New order** with the keyboard, press **Escape** and confirm focus returns to the button. Then [try an order](#try-an-order) on a narrow screen. The [accessibility checklist](docs/system/frontend.md#accessibility) covers focus, labels and mobile layout.
-
-### Known browser limitations
-
-- In Brave, typing the day into the due date filter can apply a partial date. Use the calendar picker to select the full date.
-- Signing out ends API access, but another open tab may still show previously loaded orders until its next request. Close other dashboard tabs on a shared computer.
+Run `npm test -w client` or `npm test -w server` to check one side. The [browser checklist](docs/system/frontend.md#browser-checks) covers what the automated tests cannot fully reproduce, including keyboard entry, phone layouts and signing out across tabs.
 
 ## AI Usage Log
 

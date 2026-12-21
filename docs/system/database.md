@@ -4,14 +4,15 @@
 
 ## Initialize a local database
 
-After installing dependencies, run these commands from the repository root for the default local setup.
+After installing dependencies, run this command from the repository root.
 
 ```sh
-mkdir -p server/data
 npm run setup -w server
 ```
 
-The [connection](../../server/src/db/index.ts) opens `server/data/database.sqlite` with `better-sqlite3`, enables foreign keys and requests write-ahead logging (WAL). Data persists across restarts. Git ignores the database and its `-wal` and `-shm` files. To use another file, set `DATABASE_PATH` consistently for setup and runtime. Create its parent directory first. Relative paths resolve from `server/` when using the workspace scripts.
+The [connection](../../server/src/db/index.ts) creates `server/data/` automatically for the default database, then opens `server/data/database.sqlite` with `better-sqlite3`. It enables foreign keys and requests write-ahead logging (WAL). Data persists across restarts. Git ignores the database and its `-wal` and `-shm` files.
+
+For a custom database, create the parent directory first and set `DATABASE_PATH` consistently for setup and runtime. Under npm workspace commands, relative paths resolve from `server/`.
 
 The [setup script](../../server/src/db/setup.ts) checks auth configuration before the [workspace scripts](../../server/package.json) run these two steps in separate processes.
 

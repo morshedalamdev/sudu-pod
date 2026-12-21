@@ -65,7 +65,9 @@ sequenceDiagram
 
 Access lasts up to 15 minutes. Rotation preserves the original seven-day deadline. Both tokens are capped at that deadline. Rotation alone does not revoke an earlier access JWT for the same active session.
 
-**Client integration.** The [auth store](../../client/src/stores/auth.store.ts) shares a pending renewal across order requests and retries each operation at most once. Logout has its own renewal path. The [frontend tests](../agent/005-frontend-tests.md) check that retrying a create preserves the body and key, and that repeated unauthorized responses end the session. The [server tests](../../server/test/auth-session.test.ts) exercise cookie rotation and revocation independently.
+The [auth store](../../client/src/stores/auth.store.ts) shares a pending renewal across order requests in a tab and retries each operation at most once. Logout has its own renewal path. After a confirmed logout, the app [notifies other tabs](frontend.md#session) to clear their cached data. The server checks for revocation even in browsers without that notification feature.
+
+The [client tests](../../client/test) check that retrying a create preserves the body and key, and that repeated unauthorized responses end the session. The [server tests](../../server/test/auth-session.test.ts) exercise cookie rotation and revocation independently.
 
 ## Order decisions
 

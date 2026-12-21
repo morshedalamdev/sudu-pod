@@ -1,6 +1,6 @@
 # Delivery plan
 
-The developer owns all business logic and reviews the generated work. The agent owns scaffolding, presentation, selected tests and documentation. The dashboard is integrated. The frontend tests and phase 13 documentation are complete. Phase 14 covers the final project review.
+The developer owns the application logic and reviews generated work. The agent provides scaffolding, presentation, selected tests and documentation. The integrated dashboard includes the Phase 14.1 refinements. See the [current setup](../../README.md#run-locally) and [browser checklist](../system/frontend.md#browser-checks).
 
 | Phase | Owner     | Deliverable                                                                                                                                                                              |
 | ----- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,4 +42,4 @@ The developer owns all business logic and reviews the generated work. The agent 
 | [Sorting](../../client/test/sorting.test.ts)                    | Check the actual list parameters, sort indicators and rendered rows when switching columns or using compact controls with filters.                              |
 | [UI](../../client/test/ui.test.ts)                              | Check pending controls, retry and empty states, field errors, plant dates, pagination and zero priority.                                                        |
 
-The server session suite sends refresh and retry requests explicitly. The frontend suite exercises the automatic retry through the real stores with controlled HTTP responses. Browser cookie enforcement and the live proxy remain part of phase 11.
+The server session suite sends refresh and retry requests explicitly. The frontend suite exercises automatic retries through the real stores with controlled HTTP responses. The [browser checks](../system/frontend.md#browser-checks) cover the live proxy, cookies, keyboard date entry, creation under a restrictive filter and cross-tab sign-out.

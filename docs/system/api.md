@@ -2,7 +2,7 @@
 
 [Setup](setup.md) · [Architecture](architecture.md) · [SQLite](database.md) · [Tests](testing.md)
 
-All routes use the `/api` prefix. The [local setup](setup.md#first-start) uses `http://127.0.0.1:3100`. Send JSON objects for login, order creation and status changes. The JSON parser accepts up to 16 KiB. Unknown form fields and unknown list parameters are rejected.
+All routes use the `/api` prefix. The [local setup](setup.md#first-start) uses `http://127.0.0.1:3000`. Send JSON objects for login, order creation and status changes. The JSON parser accepts up to 16 KiB. Unknown form fields and unknown list parameters are rejected.
 
 | Method and path | Credential | Success |
 | --- | --- | --- |
@@ -15,12 +15,14 @@ All routes use the `/api` prefix. The [local setup](setup.md#first-start) uses `
 
 ## Run the examples
 
-Run the shell blocks in order in one Bash or Zsh terminal at the repository root. They use Node 24, curl and jq. The examples assume the default local seed and matching client and server calendars. Use a development database. **This walkthrough signs out any older session for the manager, creates one order and advances it to In Progress.** For a read-only view of orders, skip steps 2 and 4 and omit the `dueDate` filter in step 3.
+Start the [dashboard and API](../../README.md#run-locally) or [just the API](setup.md#first-start). Run the shell blocks in order in a second Bash or Zsh terminal at the repository root. They use Node 24, curl and jq. The examples assume the default local seed and matching client and server calendars.
+
+**Use a development database.** This walkthrough replaces the manager’s previous session, creates one order and advances it to In Progress. To inspect orders without changing them, skip steps 2 and 4. In step 3 remove the line containing both `status=Pending` and `dueDate=$DUE` to include all statuses and dates. Signing in, renewing and signing out still change session records.
 
 The sample responses show a fresh database, a plant date of 2026-12-21 and the Asia/Shanghai time zone. Dates, IDs, totals and credentials will vary. The shell computes tomorrow’s date and captures the actual order ID. Token placeholders in the responses are illustrative.
 
 ```sh
-API=http://127.0.0.1:3100/api
+API=http://127.0.0.1:3000/api
 JAR=$(mktemp)
 DUE=$(node -p 'const d = new Date(); new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 1)).toISOString().slice(0, 10)')
 ```

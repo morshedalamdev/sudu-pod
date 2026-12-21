@@ -6,21 +6,20 @@ The API runs independently of the Vue client. Commands below use a POSIX shell f
 
 ## First start
 
-These instructions assume a fresh checkout with no preconfigured auth or database variables. If you already use the required Node version, skip the two nvm commands.
+For the full dashboard, follow [Run locally](../../README.md#run-locally). The steps below start the API on its own. If the root `npm run dev` command is already running, skip straight to the curl check in a second terminal.
+
+Start in a fresh checkout with no preconfigured authentication or database variables. If you use nvm, run `nvm install` and `nvm use` first.
 
 ```sh
-nvm install
-nvm use
 npm ci
-mkdir -p server/data
 npm run setup -w server
-PORT=3100 npm run dev -w server
+npm run dev -w server
 ```
 
-The server listens on `127.0.0.1`. This guide selects port 3100 for the API walkthrough. Express defaults to 3000 when `PORT` is unset. Keep the first terminal open. In a second terminal, check a protected endpoint without credentials.
+The server listens on `127.0.0.1` and defaults to port 3000. Keep that terminal open. In another terminal, request the order list without credentials.
 
 ```sh
-curl -i http://127.0.0.1:3100/api/orders
+curl -i http://127.0.0.1:3000/api/orders
 ```
 
 Expect `401 Unauthorized`, `WWW-Authenticate: Bearer` and `{"message":"Sign in again."}`. This confirms the access guard is reachable. Continue with the [authenticated API walkthrough](api.md) to exercise the database. Stop the server with Ctrl+C.
@@ -28,14 +27,14 @@ Expect `401 Unauthorized`, `WWW-Authenticate: Bearer` and `{"message":"Sign in a
 ## What setup creates
 
 1. [Environment setup](../../server/src/db/setup.ts) generates `server/.env` when the file is absent, no `JWT_SECRET` is supplied and the runtime is outside production. On a clean setup the file contains a random signing secret, `SEED_USERNAME=manager` and a random `SEED_PASSWORD`. Read the credentials locally. Keep the file private.
-2. `npm run db:init -w server` creates the tables and indexes from [schema.sql](../../server/src/db/schema.sql). The database file defaults to `server/data/database.sqlite`. Its parent directory must exist.
+2. `npm run db:init -w server` creates the default `server/data/` directory, opens `server/data/database.sqlite` and applies the tables and indexes in [schema.sql](../../server/src/db/schema.sql). For a custom database location, create its parent directory first.
 3. `npm run db:seed -w server` adds a [single manager](../../server/src/db/seed.ts) to an empty users table. It inserts no orders. A second setup reports `Manager already exists.` and preserves existing credentials and orders.
 
 The setup script leaves an existing `server/.env` untouched. If you provide your own signing secret, supply both seed variables for the first manager. If you provide either seed variable, supply the other as well. Changing these variables after seeding does not update the stored account.
 
 ## Configuration
 
-The [server scripts](../../server/package.json) load `server/.env` when present. Variables already set in the shell take precedence. A message mentioning the “root .env” refers to the server workspace. The root repository `.env` is not loaded by these scripts.
+The [server scripts](../../server/package.json) read `server/.env`. Variables already set in the shell take precedence. Keep server settings inside the server workspace. The default local setup generates the required values, so you can leave both example files alone.
 
 | Variable | Behavior |
 | --- | --- |
@@ -53,18 +52,18 @@ For production, supply the signing secret and explicit origins such as `https://
 
 ## Other run modes
 
-**Compiled server.** Stop any listener on 3100 before starting the compiled entry point. It opens the configured database and uses the same environment file.
+**Compiled server.** Stop your development server with Ctrl+C before starting the compiled entry point. It uses the same database and environment file.
 
 ```sh
 npm run typecheck -w server
 npm run build -w server
-PORT=3100 npm start -w server
+npm start -w server
 ```
 
-**Vite proxy for integration.** With the API running on 3100, use a second terminal for the client.
+**Start the client separately.** With the API already running on port 3000, start only the client in a second terminal at the repository root.
 
 ```sh
-BACKEND_URL=http://127.0.0.1:3100 npm run dev -w client
+npm run dev -w client
 ```
 
 Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vite.config.ts) forwards `/api` to `BACKEND_URL`, which defaults to `http://127.0.0.1:3000`. The [frontend tests](../../README.md#testing-strategy) use a local test adapter and run without either server.
@@ -73,7 +72,8 @@ Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vit
 
 | Symptom | Check |
 | --- | --- |
-| SQLite cannot open the file or reports a missing table | Create the parent directory, check `DATABASE_PATH` and initialize the same file used at runtime. |
+| SQLite cannot open the file or reports a missing table | Check write permissions and run `npm run setup -w server` with the same `DATABASE_PATH` used at runtime. Only custom locations need their parent directory created manually. |
+| Vite reports another process or an occupied port | Use the running dashboard if it belongs to this project. Otherwise stop your previous development command with Ctrl+C before restarting. The default setup uses 5173 for Vite and 3000 for Express. |
 | Sign-in fails after changing the seed password | Use the credentials from the original seed. For a separate local trial, choose a new database file for both setup and runtime. |
 | Native module version mismatch | Switch to the project's Node 24 runtime and repeat `npm ci` at the repository root. |
 | Auth returns 403 through the browser | Compare the exact scheme, hostname and port with `APP_ORIGINS`. Use the local 5173 origin for the default configuration. |
