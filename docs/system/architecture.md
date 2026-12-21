@@ -1,6 +1,6 @@
 # Backend architecture
 
-[Setup](setup.md) · [API walkthrough](api.md) · [SQLite](database.md) · [Testing](testing.md)
+[Setup](setup.md) · [Frontend architecture](frontend.md#architecture) · [API walkthrough](api.md) · [SQLite](database.md) · [Testing](testing.md)
 
 One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. The [Vue app](../../client/src/App.vue) uses [Pinia stores](../../client/src/stores) and an [Axios client](../../client/src/lib/http.ts) to call the six endpoints.
 
