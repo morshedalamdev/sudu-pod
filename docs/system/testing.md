@@ -37,6 +37,6 @@ Jest runs **33 HTTP scenarios and three service unit tests**. The HTTP suites co
 
 The [HTTP helper](../../server/test/api.ts) applies the real schema and manager seed to a fresh in-memory SQLite database per test. It generates test credentials, starts Express, sends requests with Node’s `fetch`, then closes the listener and database. The clock starts at local noon on 28 February 2032. Advancing it exercises leap day, throttling and expiry without waiting.
 
-The session tests send cookies and retry requests explicitly. Browser cookie enforcement, automatic Axios retries and Vite proxy behavior require separate dashboard checks. The competing requests share one process and database connection. They do not measure load or cross-process contention.
+The server session tests send cookies and retry requests explicitly. The [frontend suite](../agent/005-frontend-tests.md) checks automatic retries with controlled responses. Browser cookie enforcement and Vite proxy behavior require a live dashboard check. The competing requests share one process and database connection. They do not measure load or cross-process contention.
 
 [Jest coverage](../../server/jest.config.js) includes server startup and database CLI files, which the suite does not execute. See the [phase 5 verification record](../agent/002-backend-tests.md) for the recorded results.

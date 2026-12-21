@@ -1,0 +1,6 @@
+I also completed frontend logics and api integration. now I need you to complete phase 12 (Frontend: Test Case). Test case should cover:
+
+1. login
+2. order
+3. sorting
+4. UI

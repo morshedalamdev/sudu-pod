@@ -2,7 +2,7 @@
 
 [Setup](setup.md) · [API walkthrough](api.md) · [SQLite](database.md) · [Testing](testing.md)
 
-One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. A manager can use all six endpoints directly. The [Vue presentation](../agent/004-frontend-ui.md) takes data through props and emits events. The development preview supplies sample data. Axios, session handling and Pinia stores are planned for integration.
+One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. The [Vue app](../../client/src/App.vue) uses [Pinia stores](../../client/src/stores) and an [Axios client](../../client/src/lib/http.ts) to call the six endpoints.
 
 ## Request flow
 
@@ -65,7 +65,7 @@ sequenceDiagram
 
 Access lasts up to 15 minutes. Rotation preserves the original seven-day deadline. Both tokens are capped at that deadline. Rotation alone does not revoke an earlier access JWT for the same active session.
 
-**Client integration.** The diagram shows the sequence used by the [session tests](../../server/test/auth-session.test.ts). The planned Axios client should share one refresh among concurrent order requests, preserve the original method, URL, body and creation key, and stop after one retry. Login, refresh and logout must stay outside that retry loop. A network timeout can leave a write's outcome unknown. Reuse the same creation key for a retry or check the current status before resubmitting a transition.
+**Client integration.** The [auth store](../../client/src/stores/auth.store.ts) shares a pending renewal across order requests and retries each operation at most once. Logout has its own renewal path. The [frontend tests](../agent/005-frontend-tests.md) check that retrying a create preserves the body and key, and that repeated unauthorized responses end the session. The [server tests](../../server/test/auth-session.test.ts) exercise cookie rotation and revocation independently.
 
 ## Order decisions
 

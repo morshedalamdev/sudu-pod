@@ -1,6 +1,6 @@
 # Delivery plan
 
-The developer owns all business logic and reviews the generated work. The agent owns scaffolding, presentation, selected tests and documentation. Phases 1–7 are complete. Phase 8 connects the API client.
+The developer owns all business logic and reviews the generated work. The agent owns scaffolding, presentation, selected tests and documentation. The dashboard is integrated and phase 12 frontend tests are complete. Phase 11 covers the developer’s live dashboard checks.
 
 | Phase | Owner | Deliverable |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The developer owns all business logic and reviews the generated work. The agent 
 | 9 | Developer | Implement session and order state in Pinia |
 | 10 | Developer | Connect login, dashboard access, order actions, form validation and pending states |
 | 11 | Developer | Exercise the integrated dashboard with keyboard, narrow screens and session expiry |
-| 12 | Agent | Write a Vue component test against the working dashboard |
+| 12 | Agent | [Test login, orders, sorting and UI behavior](../agent/005-frontend-tests.md) with Vitest and Vue Test Utils |
 | 13 | Agent | Document client components, store interactions, accessibility and test commands |
 | 14 | Agent | Recheck the README, architecture, assumptions, AI usage records and clean setup against the finished application |
 
@@ -37,6 +37,9 @@ The developer owns all business logic and reviews the generated work. The agent 
 | [Auth session](../../server/test/auth-session.test.ts) | Exercise the 15-minute access boundary, rotation, concurrent refreshes, the seven-day deadline, session replacement and logout. |
 | [Error handling](../../server/test/error-handling.test.ts) | Confirm useful JSON errors for bad requests and verify that failed audit writes leave orders and sessions recoverable. |
 | [Order service units](../../server/test/orders.service.test.ts) | Stub repository calls to check query forwarding and totals, reject a skipped step before writing, and surface a concurrent change between reading and updating. |
-| Vitest and Vue Test Utils · render a known order page | Proves the manager can identify an order and its available action. Use controlled state so the component test needs no live API. |
+| [Frontend login](../../client/test/login.test.ts) | Keep the dashboard private, recover from rejected credentials and stop retrying after a second 401. |
+| [Frontend orders](../../client/test/order.test.ts) | Protect the creation key across retries, recover an unconfirmed draft and show the authoritative production stage after updates or conflicts. |
+| [Sorting](../../client/test/sorting.test.ts) | Check the actual list parameters, sort indicators and rendered rows when switching columns or using compact controls with filters. |
+| [UI](../../client/test/ui.test.ts) | Check pending controls, retry and empty states, field errors, plant dates, pagination and zero priority. |
 
-The session suite sends the refresh and retry requests explicitly. Automatic Axios retry and browser cookie behavior remain part of the integrated dashboard check in phase 11. Remove the client's temporary `--passWithNoTests` flag when its first tests land in phase 12.
+The server session suite sends refresh and retry requests explicitly. The frontend suite exercises the automatic retry through the real stores with controlled HTTP responses. Browser cookie enforcement and the live proxy remain part of phase 11.

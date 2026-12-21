@@ -2,17 +2,9 @@
 
 A production order dashboard for manufacturing managers at SuDu AI. The backend supports signing in, creating orders, listing work by priority or deadline and advancing orders from **Pending → In Progress → Completed**.
 
-**Phase 7 is complete.** All six API endpoints are available, and the responsive Vue screens are ready for integration. The [delivery plan](docs/plan/phases.md) assigns API calls, stores and functional UI wiring to the developer.
+**Phase 12 is complete.** The Vue dashboard uses Pinia and Axios to access all six endpoints. The [frontend tests](client/test) cover login, orders, sorting and UI behavior. See the [delivery plan](docs/plan/phases.md) for the remaining documentation work.
 
-## Preview the UI
-
-With Node 24 and the workspace dependencies installed (`npm ci` from the repository root), run `npm run dev -w client`. The development preview uses static orders and works without the server.
-
-Open [sign in](http://127.0.0.1:5180/), [production orders](http://127.0.0.1:5180/?preview=orders) or [new order](http://127.0.0.1:5180/?preview=create). Choose **Preview dashboard** to explore the list without credentials. The form and list controls emit events. No session or order is saved. Only the sign-in screen ships in the production build until authentication is connected.
-
-The [UI handoff](docs/agent/004-frontend-ui.md#preview-states) lists the loading, empty and error previews and the component inputs and events.
-
-## Run the backend locally
+## Run locally
 
 Use Node.js 24.12 or later in the 24.x line and npm 11. From a fresh checkout, run these commands at the repository root in a POSIX shell. Skip the first two if you already have the required Node version.
 
@@ -33,7 +25,13 @@ In another terminal, confirm that the API rejects an anonymous request.
 curl -i http://127.0.0.1:3100/api/orders
 ```
 
-Expect `401 Unauthorized` and `{"message":"Sign in again."}`. Follow the [API walkthrough](docs/system/api.md) to sign in, create an order and start production. The examples use port 3100 to match Vite’s proxy target. Express defaults to 3000. See [run modes](docs/system/setup.md#other-run-modes) for the compiled server and Vite proxy settings.
+Expect `401 Unauthorized` and `{"message":"Sign in again."}`. To use the dashboard with this API, run the following in the second terminal.
+
+```sh
+BACKEND_URL=http://127.0.0.1:3100 npm run dev -w client
+```
+
+Open [the dashboard](http://127.0.0.1:5173) and sign in with the local seed credentials. The [API walkthrough](docs/system/api.md) uses port 3100. Express and the [Vite proxy](docs/system/setup.md#other-run-modes) both default to port 3000.
 
 ## Backend guides
 
@@ -49,19 +47,23 @@ Expect `401 Unauthorized` and `{"message":"Sign in again."}`. Follow the [API wa
 
 The project uses npm workspaces for the Vue client and the TypeScript server. Express routes authenticate requests and validate input with Zod. Services apply session and order rules. Repositories use `better-sqlite3` to commit each successful write with its audit record. SQLite keeps local setup simple. Argon2id protects stored passwords and `jose` handles JWTs. Checking the session on protected requests makes logout effective immediately.
 
-The initial deployment assumes one manager, one shared order queue and one plant time zone. The server calculates a mock priority from quantity and days until delivery when each order is created. The Vue 3 dashboard will use Pinia for shared state and Axios for requests.
+The initial deployment assumes one manager, one shared order queue and one plant time zone. The server calculates a mock priority from quantity and days until delivery when each order is created.
 
 For thousands of orders, the API caps pages at 100 rows and uses indexes for common queries. If write contention grows, move persistence to a shared database before scaling the API horizontally. The [growth plan](docs/system/architecture.md#growth-path) covers shared rate limits, load balancing and extracting order management as a separate service.
 
 ## Testing strategy
 
+After `npm ci`, run these commands at the repository root. The tests need no running server, seed credentials or persistent database.
+
 ```sh
-npm run typecheck -w server
+npm run typecheck
+npm test -w client
 npm test -w server
-npm test -w server -- --coverage
 ```
 
-Jest runs 33 HTTP scenarios and three isolated service tests. They cover all six endpoints, including session rotation, competing writes and rollback on audit failure. Every HTTP scenario gets its own in-memory SQLite database. After `npm ci`, the tests run independently of the local server, manager credentials and persistent data.
+Run `npm test` for both workspaces. Vitest and Vue Test Utils run [12 frontend scenarios](docs/agent/005-frontend-tests.md) with the real Vue views, Pinia stores and Axios request handling. A test adapter supplies responses without network access. To focus on one suite, use `npm test -w client -- sorting` or replace `sorting` with `login`, `order` or `ui`.
+
+Jest runs 33 HTTP scenarios and three isolated service tests. They cover all six endpoints, including session rotation, competing writes and rollback on audit failure. Every HTTP scenario gets its own loopback listener and in-memory SQLite database. See [backend testing](docs/system/testing.md) for coverage commands.
 
 ## Why this matters for manufacturing
 
@@ -75,5 +77,6 @@ Managers spend time asking which orders are open, checking deadlines and copying
 | 2026-12-21 | OpenAI Codex · [Backend test prompt](docs/agent/002-prompt.txt) | [Test code](server/test) · [Phase 5 record](docs/agent/002-backend-tests.md) | Added HTTP scenarios and isolated service tests against the developer’s backend. Updated Jest and the test instructions without changing application logic. |
 | 2026-12-21 | OpenAI Codex · [Backend documentation prompt](docs/agent/003-prompt.txt) | [Backend guides](docs/system) · [Phase 6 record](docs/agent/003-backend-docs.md) | Replaced the initial design proposals with the implemented behavior. Verified the setup, API walkthrough, database inspection and test commands in a disposable copy. |
 | 2026-12-21 | OpenAI Codex · [Frontend UI prompt](docs/agent/004-prompt.txt) | [Vue screens](client/src/views) · [Components](client/src/components) · [Phase 7 record](docs/agent/004-frontend-ui.md) | Built the responsive presentation and development previews. Checked layouts down to 320px, keyboard behavior and accessibility. Left API calls, stores and business rules for the developer. |
+| 2026-12-22 | OpenAI Codex · [Frontend test prompt](docs/agent/005-prompt.txt) | [Test code](client/test) · [Phase 12 record](docs/agent/005-frontend-tests.md) | Added 12 scenarios for the integrated client, checked the compiled dashboard in Chrome and removed the empty-suite allowance. Application logic is unchanged. |
 
 The [agent records](docs/agent) contain the prompt, relevant output, integration decisions and checks for each use. The developer reviews generated code, tests and documentation.

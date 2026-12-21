@@ -17,7 +17,7 @@ npm run setup -w server
 PORT=3100 npm run dev -w server
 ```
 
-The server listens on `127.0.0.1`. This guide selects port 3100 to match the Vite proxy. Express defaults to 3000 when `PORT` is unset. Keep the first terminal open. In a second terminal, check a protected endpoint without credentials.
+The server listens on `127.0.0.1`. This guide selects port 3100 for the API walkthrough. Express defaults to 3000 when `PORT` is unset. Keep the first terminal open. In a second terminal, check a protected endpoint without credentials.
 
 ```sh
 curl -i http://127.0.0.1:3100/api/orders
@@ -42,7 +42,7 @@ The [server scripts](../../server/package.json) load `server/.env` when present.
 | `JWT_SECRET` | Required for startup. Use 32 random bytes encoded as 64 hexadecimal characters. Keep it stable across restarts. Replacing it invalidates previously signed tokens. |
 | `SEED_USERNAME`, `SEED_PASSWORD` | Required for the first insert. The seed trims the username and rejects blank values. Runtime login checks the stored account. |
 | `DATABASE_PATH` | Optional SQLite file path. Relative paths resolve from `server/` under npm workspace commands. Use the same path for setup and startup. |
-| `PORT` | Express port, default `3000`. The Vite config reads its own process's `PORT` for the proxy target, default `3100`. |
+| `PORT` | Express port, default `3000`. Set the client’s `BACKEND_URL` to the matching URL if you change this port. |
 | `NODE_ENV` | The exact value `production` disables local secret generation and requires HTTPS origins. `npm start` alone does not set it. |
 | `APP_ORIGINS` | Comma-separated, exact origins without paths or trailing slashes. In development the default allows HTTP on `localhost` and `127.0.0.1` at port 5173 and the server port. An explicit list replaces these defaults. |
 | `TZ` | Optional Node process time zone, for example `Asia/Shanghai`. The server uses its local calendar for “today” and reports the resolved zone as `plantTimeZone`. |
@@ -64,10 +64,10 @@ PORT=3100 npm start -w server
 **Vite proxy for integration.** With the API running on 3100, use a second terminal for the client.
 
 ```sh
-PORT=3100 npm run dev -w client -- --port 5173
+BACKEND_URL=http://127.0.0.1:3100 npm run dev -w client
 ```
 
-Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vite.config.ts) normally binds to 5180, which is outside the backend's default browser origin list. The explicit ports above align the proxy target and browser origin for future API calls. The [standalone UI preview](../../README.md#preview-the-ui) uses fixtures on port 5180 and makes no API requests. The backend walkthrough works without Vite.
+Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vite.config.ts) forwards `/api` to `BACKEND_URL`, which defaults to `http://127.0.0.1:3000`. The [frontend tests](../../README.md#testing-strategy) use a local test adapter and run without either server.
 
 ## Troubleshooting
 
@@ -77,4 +77,4 @@ Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vit
 | Sign-in fails after changing the seed password | Use the credentials from the original seed. For a separate local trial, choose a new database file for both setup and runtime. |
 | Native module version mismatch | Switch to the project's Node 24 runtime and repeat `npm ci` at the repository root. |
 | Auth returns 403 through the browser | Compare the exact scheme, hostname and port with `APP_ORIGINS`. Use the local 5173 origin for the default configuration. |
-| Proxy connection refused | Check the running Express port and the `PORT` passed to Vite. Setting only `server/.env` does not configure Vite. |
+| Proxy connection refused | Check the running Express port and the `BACKEND_URL` passed to Vite. Setting only `server/.env` does not configure Vite. |

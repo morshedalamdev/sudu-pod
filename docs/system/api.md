@@ -201,7 +201,7 @@ ACCESS=$(
 }
 ```
 
-Access lasts up to 15 minutes. Both credentials expire by the original seven-day session deadline. A consumed refresh token returns 401. If several order calls receive 401 together, share one refresh request and retry each operation at most once with the replacement access token. This retry belongs to the future client. See [session renewal](architecture.md#session-renewal).
+Access lasts up to 15 minutes. Both credentials expire by the original seven-day session deadline. A consumed refresh token returns 401. The Vue client shares a pending refresh across order calls and retries each operation at most once with the replacement access token. See [session renewal](architecture.md#session-renewal).
 
 ## 6. Sign out
 
