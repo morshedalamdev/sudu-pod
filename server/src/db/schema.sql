@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS orders_by_due_date ON orders(due_date, id);
 CREATE INDEX IF NOT EXISTS orders_by_status_date ON orders(status, due_date, id);
 CREATE INDEX IF NOT EXISTS orders_by_priority ON orders(priority_score, id);
 
-CREATE TABLE IF NOT EXISTS order_creation_logs (
+CREATE TABLE IF NOT EXISTS order_logs (
   actor_id INTEGER NOT NULL REFERENCES users(id),
   request_key TEXT NOT NULL,
   order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),

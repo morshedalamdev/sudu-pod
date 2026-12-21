@@ -35,7 +35,7 @@ export class OrdersRepository {
             conditions.push('due_date = ?')
             values.push(dueDate)
         }
-        if (priorityScore) {
+        if (priorityScore !== undefined) {
             conditions.push('priority_score = ?')
             values.push(priorityScore)
         }
@@ -90,7 +90,7 @@ export class OrdersRepository {
             if (key) {
                 const original = this.db.prepare<[number, string], Order>(`
                     SELECT ${columns} FROM orders
-                    JOIN order_creation_logs ON order_id = orders.id
+                    JOIN order_logs ON order_id = orders.id
                     WHERE actor_id = ? AND request_key = ?
                 `).get(actorId, key);
                 if (original) return { order: original, replayed: true }
@@ -105,7 +105,7 @@ export class OrdersRepository {
             if (!createdOrder) throw new Error('Failed to create order');
             if (key) {
                 this.db.prepare(`
-                    INSERT INTO order_creation_logs (actor_id, request_key, order_id) VALUES (?, ?, ?)
+                    INSERT INTO order_logs (actor_id, request_key, order_id) VALUES (?, ?, ?)
                 `).run(actorId, key, createdOrder.id);
             }
             this.record(actorId, 'order.create', createdOrder.id);
