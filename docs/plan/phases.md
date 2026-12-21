@@ -1,6 +1,6 @@
 # Delivery plan
 
-The developer owns all business logic and reviews the generated work. The agent owns scaffolding, presentation, selected tests and documentation. Phases 1–6 are complete. Phase 7 covers the dashboard presentation.
+The developer owns all business logic and reviews the generated work. The agent owns scaffolding, presentation, selected tests and documentation. Phases 1–7 are complete. Phase 8 connects the API client.
 
 | Phase | Owner | Deliverable |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ The developer owns all business logic and reviews the generated work. The agent 
 | 4 | Developer | Exercise the six HTTP paths, including authorization, invalid input, filtering and persistence |
 | 5 | Agent | Exercise all six API endpoints from a manager's perspective and isolate the core order service decisions in Jest |
 | 6 | Agent | [Setup](../system/setup.md), [architecture](../system/architecture.md), [database](../system/database.md), [API examples](../system/api.md) and [testing strategy](../system/testing.md) |
-| 7 | Agent | Build responsive login and dashboard presentation against the approved contracts |
+| 7 | Agent | [Responsive login, order dashboard and creation dialog](../agent/004-frontend-ui.md) with development previews down to 320px |
 | 8 | Developer | Implement Axios requests, token renewal and one retry |
 | 9 | Developer | Implement session and order state in Pinia |
 | 10 | Developer | Connect login, dashboard access, order actions, form validation and pending states |

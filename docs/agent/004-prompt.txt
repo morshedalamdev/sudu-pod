@@ -1,0 +1,1 @@
+Now complete phase 7 (Frontend: UI) based on my initial requirements and /docs/ref-ui. Create the responsive login page, order dashboard and order creation dialog. Leave API calls, state management and business logic for me. the UI should be responsive till 320px, check the UI requirements I have put at first prompt.

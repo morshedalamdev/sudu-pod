@@ -9,6 +9,10 @@ defineProps<{
 }>()
 const emit = defineEmits<{ submit: [form: FormData] }>()
 const reveal = ref(false)
+
+function submit(event: Event) {
+  emit('submit', new FormData(event.currentTarget as HTMLFormElement))
+}
 </script>
 
 <template>
@@ -29,7 +33,7 @@ const reveal = ref(false)
       <section class="sign-in" aria-labelledby="login-heading">
         <h1 id="login-heading">Welcome back</h1>
         <p>Sign in to manage your production orders.</p>
-        <form :aria-busy="busy" @submit.prevent="emit('submit', new FormData($event.currentTarget as HTMLFormElement))">
+        <form :aria-busy="busy" @submit.prevent="submit">
           <div class="field">
             <label for="username">Username</label>
             <input

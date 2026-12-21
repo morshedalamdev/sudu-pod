@@ -61,13 +61,13 @@ npm run build -w server
 PORT=3100 npm start -w server
 ```
 
-**Optional Vue shell.** With the API running on 3100, use a second terminal for the client.
+**Vite proxy for integration.** With the API running on 3100, use a second terminal for the client.
 
 ```sh
 PORT=3100 npm run dev -w client -- --port 5173
 ```
 
-Open [the Vue shell](http://127.0.0.1:5173). The [Vite config](../../client/vite.config.ts) normally binds to 5180, which is outside the backend's default browser origin list. The explicit ports above align the proxy target and browser origin. The dashboard and automatic session recovery are planned client work. The backend walkthrough works without Vite.
+Open [the Vue client](http://127.0.0.1:5173). The [Vite config](../../client/vite.config.ts) normally binds to 5180, which is outside the backend's default browser origin list. The explicit ports above align the proxy target and browser origin for future API calls. The [standalone UI preview](../../README.md#preview-the-ui) uses fixtures on port 5180 and makes no API requests. The backend walkthrough works without Vite.
 
 ## Troubleshooting
 

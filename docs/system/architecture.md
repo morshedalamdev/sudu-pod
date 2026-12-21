@@ -2,7 +2,7 @@
 
 [Setup](setup.md) · [API walkthrough](api.md) · [SQLite](database.md) · [Testing](testing.md)
 
-One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. A manager can use all six endpoints directly. The Vue shell exists, while Pinia stores, Axios requests and the dashboard are future work.
+One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. A manager can use all six endpoints directly. The [Vue presentation](../agent/004-frontend-ui.md) takes data through props and emits events. The development preview supplies sample data. Axios, session handling and Pinia stores are planned for integration.
 
 ## Request flow
 
