@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
 import LoadingScreen from './components/common/LoadingScreen.vue'
 import LoginView from './views/auth/LoginView.vue'
+import OrdersView from './views/orders/OrdersView.vue'
 
-// Development fixtures are removed from the production build.
-const Preview = import.meta.env.DEV
-  ? defineAsyncComponent({
-      loader: () => import('./preview/UiPreview.vue'),
-      loadingComponent: LoadingScreen,
-      delay: 0,
-    })
-  : null
+import { useAuthStore } from './stores/auth.store'
+
+const auth = useAuthStore()
+
+void auth.restore()
 </script>
 
 <template>
-  <Preview v-if="Preview" />
-  <LoginView v-else />
+  <LoadingScreen v-if="auth.initializing" label="Restoring session…" />
+  <LoginView v-else-if="!auth.user" />
+  <OrdersView v-else />
 </template>

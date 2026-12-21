@@ -1,96 +1,179 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { LogOut, Plus, UserRound } from '@lucide/vue'
+
 import CreateOrderDialog from '../../components/orders/CreateOrderDialog.vue'
 import FilterBar from '../../components/orders/OrderFilters.vue'
 import OrderList from '../../components/orders/OrderList.vue'
 import OrderPagination from '../../components/orders/OrderPagination.vue'
 import LoadingScreen from '../../components/common/LoadingScreen.vue'
-import type { Order, OrderErrors, OrderFilters, OrderPage, OrderStatus, SortField } from '../../types/order.types.js'
+import type { CreateOrder } from '../../types/order.types'
+import { useAuthStore } from '../../stores/auth.store.js'
+import { useOrdersStore } from '../../stores/orders.store.js'
 
-const props = defineProps<{
-  username: string
-  orders: OrderPage
-  filters: OrderFilters
-  loading?: boolean
-  blockingLabel?: string
-  error?: string
-  actionError?: string
-  updatingId?: number
-  saving?: boolean
-  createError?: string
-  fields?: OrderErrors
-  minimumDueDate?: string
-}>()
-defineEmits<{
-  logout: []
-  status: [value?: OrderStatus]
-  dueDate: [value: string]
-  sort: [field: SortField]
-  action: [order: Order]
-  retry: []
-  page: [value: number]
-  pageSize: [value: number]
-  create: [form: FormData]
-  close: []
-}>()
-
-const dialog = useTemplateRef('dialog')
-const trigger = useTemplateRef('trigger')
-const busy = computed(() => !!(props.loading || props.blockingLabel || props.saving || props.updatingId != null))
+const auth = useAuthStore();
+const orders = useOrdersStore();
+const dialog = useTemplateRef('dialog');
+const trigger = useTemplateRef('trigger');
+const retryButton = useTemplateRef('retryButton');
+const blockingLabel = computed(() => {
+  if (auth.busy) return 'Signing out…'
+  if (orders.loading) return 'Loading orders…'
+});
 
 function openDialog() {
-  trigger.value?.focus()
-  dialog.value?.open()
+  trigger.value?.focus();
+  dialog.value?.open();
 }
 
-defineExpose({ openDialog, closeDialog: () => dialog.value?.close() })
+async function createOrder(input: CreateOrder) {
+  if (orders.busy || orders.draft) return;
+  const saved = await orders.submit(input);
+
+  if (saved || orders.draft) {
+    await nextTick();
+    dialog.value?.close();
+  }
+}
+
+function onClose() {
+  if (orders.draft) {
+    retryButton.value?.focus();
+  } else {
+    orders.clearFormErrors();
+  }
+}
+
+async function resolveDraft(action: 'retry' | 'discard') {
+  if (orders.busy || !orders.draft) return;
+
+  if (action === 'discard') {
+    orders.discardDraft();
+  } else {
+    await orders.retryCreate();
+
+    if (!orders.draft && orders.createError) {
+      orders.actionError =
+        Object.values(orders.fields).flat().join(' ') ||
+        orders.createError
+
+      orders.clearFormErrors();
+    }
+  }
+
+  await nextTick();
+
+  if (orders.draft) {
+    retryButton.value?.focus();
+  } else {
+    trigger.value?.focus();
+  }
+}
 </script>
 
 <template>
   <div :inert="!!blockingLabel">
-    <a class="skip" href="#orders">Skip to orders</a>
+    <a class="skip" href="#orders">
+      Skip to orders
+    </a>
+
     <header class="topbar">
       <div class="wrap">
         <img src="../../assets/logo.png" alt="SuDu AI" width="116" />
+
         <div class="account">
           <span class="avatar">
             <UserRound :size="17" aria-hidden="true" />
           </span>
-          <span class="username">{{ username }}</span>
-          <button :disabled="busy" aria-label="Sign out" @click="$emit('logout')">
-            <LogOut :size="17" aria-hidden="true" /><span>Sign out</span>
+
+          <span class="username">
+            {{ auth.user?.username }}
+          </span>
+
+          <button :disabled="orders.busy" aria-label="Sign out" @click="auth.logout()">
+            <LogOut :size="17" aria-hidden="true" />
+            <span>Sign out</span>
           </button>
         </div>
       </div>
     </header>
+
     <main id="orders" tabindex="-1" class="wrap">
       <div class="heading">
         <h1>Production orders</h1>
-        <button ref="trigger" class="btn btn-primary" :disabled="busy" aria-haspopup="dialog" @click="openDialog">
-          <Plus :size="19" aria-hidden="true" />New order
+
+        <button ref="trigger" class="btn btn-primary" :disabled="orders.busy || !!orders.draft" aria-haspopup="dialog"
+          @click="openDialog">
+          <Plus :size="19" aria-hidden="true" />
+          New order
         </button>
       </div>
-      <slot />
-      <p v-if="actionError" role="alert" class="form-error">{{ actionError }}</p>
-      <div class="panel">
-        <FilterBar :filters="filters" :disabled="busy" @status="$emit('status', $event)"
-          @due-date="$emit('dueDate', $event)" @sort="$emit('sort', $event)" />
-        <p class="sr-only" role="status">{{ loading ? 'Loading orders…' : updatingId != null ? 'Updating order…' : '' }}
+
+      <p v-if="auth.error" class="form-error" role="alert">
+        {{ auth.error }}
+      </p>
+
+      <section v-if="orders.draft" class="draft">
+        <p role="status">
+          {{
+            orders.createError ||
+            'Order unconfirmed. Retry the saved order.'
+          }}
         </p>
-        <OrderList :orders="orders.items" :filters="filters" :disabled="busy" :error="error" :loading="loading"
-          :updating-id="updatingId" @sort="$emit('sort', $event)" @action="$emit('action', $event)"
-          @retry="$emit('retry')" />
-        <OrderPagination v-if="!error && orders.total > 0" :page="orders.page" :page-size="orders.pageSize"
-          :total="orders.total" :disabled="busy" @page="$emit('page', $event)" @page-size="$emit('pageSize', $event)" />
+
+        <p>
+          {{ orders.draft.input.productName }}
+          · Qty {{ orders.draft.input.quantity }}
+          · Due {{ orders.draft.input.dueDate }}
+        </p>
+
+        <p>
+          Discard clears the saved retry.
+          The order may already exist.
+        </p>
+
+        <button ref="retryButton" class="btn btn-primary" :disabled="orders.busy" @click="resolveDraft('retry')">
+          {{ orders.saving ? 'Retrying…' : 'Retry saved order' }}
+        </button>
+
+        <button class="btn" :disabled="orders.busy" @click="resolveDraft('discard')">
+          Discard
+        </button>
+      </section>
+
+      <p v-if="orders.actionError" role="alert" class="form-error">
+        {{ orders.actionError }}
+      </p>
+
+      <div class="panel">
+        <FilterBar :filters="orders.query" :disabled="orders.busy" @status="orders.setStatus"
+          @due-date="orders.setDueDate" @sort="orders.sort" />
+
+        <p class="sr-only" role="status">
+          {{
+            orders.loading
+              ? 'Loading orders…'
+              : orders.updatingId != null
+                ? 'Updating order…'
+                : ''
+          }}
+        </p>
+
+        <OrderList :orders="orders.result.items" :filters="orders.query" :disabled="orders.busy" :error="orders.error"
+          :loading="orders.loading" :updating-id="orders.updatingId" @sort="orders.sort" @action="orders.advance"
+          @retry="orders.load()" />
+
+        <OrderPagination v-if="!orders.error && orders.result.total > 0" :page="orders.result.page"
+          :page-size="orders.result.pageSize" :total="orders.result.total" :disabled="orders.busy"
+          @page="orders.setPage" @page-size="orders.setPageSize" />
       </div>
     </main>
-    <CreateOrderDialog ref="dialog" :busy="saving || !!blockingLabel" :blocking-label="blockingLabel"
-      :error="createError" :fields="fields" :minimum-due-date="minimumDueDate" @submit="$emit('create', $event)"
-      @close="$emit('close')">
-      <slot name="dialog" />
-    </CreateOrderDialog>
+
+    <CreateOrderDialog ref="dialog" :busy="orders.busy" :blocking-label="blockingLabel" :error="orders.createError"
+      :server-fields="orders.fields" :plant-time-zone="orders.result.plantTimeZone" @submit="createOrder"
+      @close="onClose" />
   </div>
+
   <LoadingScreen v-if="blockingLabel" :label="blockingLabel" />
 </template>
 
@@ -207,6 +290,18 @@ h1 {
 
 .form-error {
   margin-bottom: 1rem;
+}
+
+.draft {
+  background: var(--mint);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.draft button {
+  margin: 0.75rem 0.5rem 0 0;
 }
 
 @media (max-width: 36rem) {

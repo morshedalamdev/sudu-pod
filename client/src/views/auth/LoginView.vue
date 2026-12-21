@@ -1,17 +1,37 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { CalendarDays, CircleCheck, Eye, EyeOff, Layers3, LoaderCircle, ArrowRight } from '@lucide/vue'
 
-defineProps<{
-  busy?: boolean
-  error?: string
-  fields?: Partial<Record<'username' | 'password', string[]>>
-}>()
-const emit = defineEmits<{ submit: [form: FormData] }>()
-const reveal = ref(false)
+import { useAuthStore } from '../../stores/auth.store'
+
+const auth = useAuthStore();
+const { busy, error } = storeToRefs(auth);
+const reveal = ref(false);
+const fields = ref<{
+  username?: string[]
+  password?: string[]
+}>({});
 
 function submit(event: Event) {
-  emit('submit', new FormData(event.currentTarget as HTMLFormElement))
+  const form = new FormData(event.currentTarget as HTMLFormElement);
+  const username = String(form.get('username') ?? '').trim();
+  const password = String(form.get('password') ?? '');
+
+  fields.value = {};
+  auth.error = '';
+
+  if (!username) {
+    fields.value.username = ['Enter your username.'];
+  }
+
+  if (!password.trim()) {
+    fields.value.password = ['Enter your password.'];
+  }
+
+  if (Object.keys(fields.value).length) return;
+
+  void auth.login({ username, password });
 }
 </script>
 
@@ -23,9 +43,15 @@ function submit(event: Event) {
         <div class="intro">
           <h2>Production orders</h2>
           <ul>
-            <li><Layers3 aria-hidden="true" />View your production queue</li>
-            <li><CalendarDays aria-hidden="true" />Prioritize orders by due date</li>
-            <li><CircleCheck aria-hidden="true" />Track work through completion</li>
+            <li>
+              <Layers3 aria-hidden="true" />View your production queue
+            </li>
+            <li>
+              <CalendarDays aria-hidden="true" />Prioritize orders by due date
+            </li>
+            <li>
+              <CircleCheck aria-hidden="true" />Track work through completion
+            </li>
           </ul>
         </div>
       </aside>
@@ -36,12 +62,9 @@ function submit(event: Event) {
         <form :aria-busy="busy" @submit.prevent="submit">
           <div class="field">
             <label for="username">Username</label>
-            <input
-              id="username" name="username" required autocomplete="username"
-              placeholder="Enter your username" autocapitalize="none" :spellcheck="false"
-              :disabled="busy" :aria-invalid="!!fields?.username"
-              :aria-describedby="fields?.username ? 'username-error' : undefined"
-            />
+            <input id="username" name="username" required autocomplete="username" placeholder="Enter your username"
+              autocapitalize="none" :spellcheck="false" :disabled="busy" :aria-invalid="!!fields?.username"
+              :aria-describedby="fields?.username ? 'username-error' : undefined" />
             <span v-if="fields?.username" id="username-error" class="field-error" role="alert">
               {{ fields.username.join(' ') }}
             </span>
@@ -49,17 +72,13 @@ function submit(event: Event) {
           <div class="field">
             <label for="password">Password</label>
             <div class="password">
-              <input
-                id="password" name="password" required autocomplete="current-password"
-                :type="reveal ? 'text' : 'password'" placeholder="Enter your password"
-                :disabled="busy" :aria-invalid="!!fields?.password"
-                :aria-describedby="fields?.password ? 'password-error' : undefined"
-              />
-              <button
-                class="icon-btn" type="button" :disabled="busy"
+              <input id="password" name="password" required autocomplete="current-password"
+                :type="reveal ? 'text' : 'password'" placeholder="Enter your password" :disabled="busy"
+                :aria-invalid="!!fields?.password"
+                :aria-describedby="fields?.password ? 'password-error' : undefined" />
+              <button class="icon-btn" type="button" :disabled="busy"
                 :aria-label="reveal ? 'Hide password' : 'Show password'" aria-controls="password"
-                @click="reveal = !reveal"
-              >
+                @click="reveal = !reveal">
                 <component :is="reveal ? EyeOff : Eye" :size="19" aria-hidden="true" />
               </button>
             </div>
@@ -74,7 +93,6 @@ function submit(event: Event) {
             <ArrowRight v-else :size="18" aria-hidden="true" />
           </button>
         </form>
-        <slot />
       </section>
     </div>
   </main>
@@ -87,6 +105,7 @@ function submit(event: Event) {
   place-items: center;
   padding: clamp(0.75rem, 4vw, 3rem);
 }
+
 .login-panel {
   display: grid;
   grid-template-columns: 49% 1fr;
@@ -98,6 +117,7 @@ function submit(event: Event) {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+
 .artwork {
   display: flex;
   flex-direction: column;
@@ -111,14 +131,22 @@ function submit(event: Event) {
     url('../../assets/login-banner.jpg') center / cover;
   border-radius: 1.0625rem;
 }
-.artwork img { filter: brightness(0) invert(1); }
-.intro { width: 100%; }
+
+.artwork img {
+  filter: brightness(0) invert(1);
+}
+
+.intro {
+  width: 100%;
+}
+
 h2 {
   font-size: clamp(1.9rem, 3vw, 2.375rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.1;
 }
+
 ul {
   margin: 1.75rem 0 0;
   padding: 0;
@@ -126,6 +154,7 @@ ul {
   display: grid;
   gap: 0.625rem;
 }
+
 li {
   display: flex;
   align-items: center;
@@ -138,7 +167,13 @@ li {
   border-radius: 0.875rem;
   backdrop-filter: blur(12px);
 }
-li svg { color: var(--accent); width: 1.25rem; height: 1.25rem; }
+
+li svg {
+  color: var(--accent);
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .sign-in {
   align-self: center;
   justify-self: center;
@@ -146,23 +181,47 @@ li svg { color: var(--accent); width: 1.25rem; height: 1.25rem; }
   padding: 2rem 0;
   text-align: center;
 }
+
 h1 {
   font-size: 2rem;
   line-height: 1.2;
   font-weight: 660;
   letter-spacing: -0.045em;
 }
-.sign-in > p { margin-top: 0.5rem; color: var(--muted); font-size: 0.9375rem; }
+
+.sign-in>p {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 form {
   margin-top: 2rem;
   display: grid;
   gap: 1.25rem;
   text-align: left;
 }
-.password { position: relative; }
-.password input { padding-right: 3rem; }
-.password button { position: absolute; top: 50%; right: 0.35rem; transform: translateY(-50%); }
-.btn { min-height: 3rem; margin-top: 0.25rem; }
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 3rem;
+}
+
+.password button {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+}
+
+.btn {
+  min-height: 3rem;
+  margin-top: 0.25rem;
+}
+
 @media (max-width: 49rem) {
   .login-panel {
     max-width: 29rem;
@@ -171,6 +230,7 @@ form {
     grid-template-columns: minmax(0, 1fr);
     border-radius: 1.25rem;
   }
+
   .artwork {
     border-radius: 0.875rem;
     padding: 1.5rem;
@@ -179,9 +239,23 @@ form {
     justify-content: center;
     background-position: 50% 38%;
   }
-  .intro { display: none; }
-  .sign-in { width: 100%; padding: 1.75rem clamp(0.625rem, 4vw, 1.5rem) 1.25rem; }
-  h1 { font-size: 1.75rem; }
-  form { margin-top: 1.5rem; gap: 1rem; }
+
+  .intro {
+    display: none;
+  }
+
+  .sign-in {
+    width: 100%;
+    padding: 1.75rem clamp(0.625rem, 4vw, 1.5rem) 1.25rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  form {
+    margin-top: 1.5rem;
+    gap: 1rem;
+  }
 }
 </style>

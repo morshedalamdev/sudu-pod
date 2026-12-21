@@ -1,39 +1,97 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { LoaderCircle, Plus, X } from '@lucide/vue'
-import type { OrderErrors } from '../../types/order.types'
 
-defineProps<{
+import type { CreateOrder, OrderErrors } from '../../types/order.types'
+
+const props = defineProps<{
   busy?: boolean
   blockingLabel?: string
   error?: string
-  fields?: OrderErrors
-  minimumDueDate?: string
-}>()
-const emit = defineEmits<{ submit: [form: FormData], close: [] }>()
-const dialog = useTemplateRef('dialog')
-const form = useTemplateRef('form')
-const quantity = useTemplateRef('quantity')
+  serverFields?: OrderErrors
+  plantTimeZone?: string
+}>();
+const emit = defineEmits<{
+  submit: [input: CreateOrder]
+  close: []
+}>();
+
+const dialog = useTemplateRef('dialog');
+const form = useTemplateRef('form');
+const quantity = useTemplateRef('quantity');
+const minDueDate = ref<string>();
+const localErrors = ref<OrderErrors | null>(null);
+
+const fields = computed(() => localErrors.value ?? props.serverFields);
+
+function tomorrow() {
+  const timeZone = props.plantTimeZone;
+  if (!timeZone) return undefined;
+
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+  }).format(new Date());
+  const date = new Date(today + 'T00:00:00Z');
+
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
 
 function open() {
-  if (dialog.value?.open) return
-  form.value?.reset()
-  quantity.value?.setCustomValidity('')
-  dialog.value?.showModal()
+  if (dialog.value?.open) return;
+
+  localErrors.value = null;
+  minDueDate.value = tomorrow();
+
+  form.value?.reset();
+  quantity.value?.setCustomValidity('');
+  dialog.value?.showModal();
 }
 
 function close() {
-  dialog.value?.close()
+  dialog.value?.close();
 }
 
 function submit() {
-  if (form.value) emit('submit', new FormData(form.value))
+  if (!form.value || props.busy) return;
+
+  const data = new FormData(form.value)
+
+  const productName = String(data.get('productName') ?? '').trim();
+  const quantity = Number(data.get('quantity'));
+  const dueDate = String(data.get('dueDate') ?? '');
+  const min = tomorrow();
+  minDueDate.value = min;
+  const errors: OrderErrors = {}
+
+  if ([...productName].length < 2) {
+    errors.productName = ['Enter at least 2 characters.'];
+  }
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    errors.quantity = ['Enter a positive number.'];
+  }
+  if (!dueDate || (min && dueDate < min)) {
+    errors.dueDate = ['Choose a date after today.'];
+  }
+
+  if (Object.keys(errors).length) {
+    localErrors.value = errors;
+    return;
+  }
+
+  localErrors.value = null;
+  emit('submit', { productName, quantity, dueDate });
 }
 
-// Use plain language for the browser's lower bound, including fractional quantities.
+
 function describeQuantityRange() {
-  const input = quantity.value
-  input?.setCustomValidity(input.validity.rangeUnderflow ? 'Enter a quantity greater than zero.' : '')
+  const input = quantity.value;
+
+  input?.setCustomValidity(
+    input.validity.rangeUnderflow
+      ? 'Enter a quantity greater than zero.'
+      : ''
+  )
 }
 
 defineExpose({ open, close })
@@ -73,15 +131,16 @@ defineExpose({ open, close })
         </div>
         <div class="field">
           <label for="due-date">Due date</label>
-          <input id="due-date" name="dueDate" type="date" required :min="minimumDueDate" :disabled="busy"
+          <input id="due-date" name="dueDate" type="date" required :min="minDueDate" :disabled="busy"
             :aria-invalid="!!fields?.dueDate" aria-describedby="due-hint" />
           <p id="due-hint" :class="fields?.dueDate ? 'field-error' : 'field-note'" aria-live="polite">
             {{ fields?.dueDate?.join(' ') || 'Choose a date after today.' }}
           </p>
         </div>
       </div>
-      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-      <slot />
+      <p v-if="error && !localErrors" class="form-error" role="alert">
+        {{ error }}
+      </p>
       <footer>
         <button class="btn" type="button" :disabled="busy" @click="close">Cancel</button>
         <button class="btn btn-primary" type="submit" :disabled="busy">
