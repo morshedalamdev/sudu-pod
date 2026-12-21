@@ -4,6 +4,13 @@ A production order tells a team what to make, how much to make and when it’s d
 
 [Run locally](#run-locally) · [Try an order](#try-an-order) · [How it works](#how-it-works) · [Testing strategy](#testing-strategy) · [AI Usage Log](#ai-usage-log)
 
+## Live demo
+
+[Open the live dashboard](https://sudu-pod.vercel.app/)
+
+- **Username** `manager`
+- **Password** `123456789`
+
 ## Try an order
 
 Sign in with your manager account. If this is your first visit, [set up the dashboard](#run-locally) first. This example saves one order in your local copy.
