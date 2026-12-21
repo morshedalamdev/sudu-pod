@@ -1,0 +1,251 @@
+I am going to start a new simple full stack project name sudo-pod. and you going to act as my partner full stack developer on this project. 
+
+
+
+You going to create test case, do documentation and create initial boilerplate code and UI. and I am going to verify your created test case, documentation and also going to write functions upon your boilerplate. leave all business logic for me, including auth and also database, api 
+
+
+
+Your first work is to setup - project, git and architecture based on details below with pre-task requirements. we are going to strictly follow the pre task info. Every work of you need to be recorded under /docs/agent as pre-task require.
+
+
+
+Architecture going to be:\
+&#x20;Vue Dashboard -> Pinia Store -> REST API (JWT-based) -> Express Routes -> Order Module (Order Handler -> Order service -> Order Repository) -> SQLite. create a proper architecture not just arrow as I given.
+
+
+
+Login: \
+&#x20;We are going to create one user in initial database seed. Dashboard are going to be accessible only  authenticate user. and API request need authorization via Access Token. There going to have a rate limiting in login try.\
+&#x20;\
+&#x20;Token: \
+&#x20;Access Token are going to valid for 15 minutes and Refresh Token are going to be valid for 7 days. 
+
+
+
+API:\
+&#x20;API calls are going to be with JWT-based. if response from server is unauthorised then API call are going to be in fallback, where client side going to send API request for new Access and Refresh token and call same order API with new Access Token.
+
+
+
+API Paths:
+
+1. POST /api/auth/login (Public)
+2. POST /api/auth/refresh (Protected)
+3. POST /api/auth/logout (Protected)
+4. GET /api/orders [query params] (Protected)
+5. POST /api/orders (Protected)
+6. PATCH /api/orders/:id (Protected)
+
+
+
+Technology: 
+
+- Frontend: TypeScript, Vue 3, Vite, pinia, axios, lucide icon, vitest, Vue Test Units
+- Backend: TypeScript, Node.js, Express.js, argon2, jest, cookie, jose, zod
+- Database: SQLite, better-sqlite3,
+
+
+
+
+
+Dashboard functionality:
+
+- Responsive production order dashboard
+- Production order creation form (dialog)
+- Order list with pagination
+- status updates with action buttons
+- form validation and error message showing
+- loading, empty and error states
+- keyboard navigation and accessibility.
+
+
+
+Order Status Cycle: Pending -> In Progress -> Completed
+
+
+
+Input Validation:
+
+
+
+Product Name: at lest 2 char. (Required)
+
+
+
+Quantity (numeric) only positive value allow. (Required)
+
+
+
+Due Date: Date after today. (Required)
+
+
+
+Folder Structure:\
+&#x20;
+
+
+
+UI:
+
+- Theme: light theme
+- Color: #35e5a2, #06390c, #fffbf5, #ffffff
+- front-family: /client/src/assets/font-family.woff2 { font-family: \_\_Figtree_e2cc43;
+
+font-style: normal;
+
+
+
+font-weight: 300 900;
+
+
+
+font-display: swap;
+
+
+
+src: url(/\_next/static/media/d9fef5bf2f64cf9a-s.woff2) format("woff2");
+
+
+
+unicode-range: u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;}
+
+
+
+- font-size: based on UI.
+- UI: minimalistic UI, ui ref is in the folder /docs/ref-ui. don't include search bar. filter can be based on status, date. sort list based on status, date, priority score.
+- disable buttons if any api call on going in backend and if that button action can conflict the call.
+- must have loading screen when loading first time, change page in pagination or api call that make the UI freeze.
+
+
+
+Backend:
+
+- use params for query API. filter can be based on status, priority score and date.
+- release record for every api call (not for query only for the action which make updates in database)
+- Module architecture
+- consistent naming
+- documentation should be reproducible setup, architecture and decision rationale
+- going to implement a mock AI priority score based on quantity and due date.
+
+
+
+Testing:
+
+- test must be justify. don't make to much test.
+- test it's better if there is operation type test like - get list of production orders.
+
+
+
+Development Phases:
+
+1. Project Setup (You)
+2. Backend: Auth (Me)
+3. Backend: Order (Me)
+4. API Test (Me)
+5. Backend: Test case (You)
+6. Backend: Doc (You)
+7. Frontend: UI (You)
+8. Frontend: API call (Me)
+9. Frontend: State Management (Me)
+10. Frontend: Functional UI (Me)
+11. Dashboard Test (Me)
+12. Frontend: Test case (you)
+13. Frontend: Doc (You)
+14. Overall Doc (You)
+
+
+
+Folder Structure:
+
+
+
+/docs
+
+
+
+&#x9;/agent
+
+
+
+&#x9;/plan
+
+
+
+&#x9;/ref-ui
+
+
+
+&#x9;/system
+
+
+
+/server
+
+
+
+&#x9;/db
+
+
+
+&#x9;	/seed
+
+
+
+&#x9;/src
+
+
+
+&#x9;	app.ts
+
+
+
+&#x9;	main.ts
+
+
+
+&#x9;	database.ts
+
+
+
+&#x9;	/modules
+
+
+
+&#x9;		/auth
+
+
+
+&#x9;		/orders	&#x9;
+
+
+
+&#x9;/test
+
+
+
+/client
+
+
+
+&#x9;/src
+
+
+
+&#x9;	/assets
+
+
+
+&#x9;	/api
+
+
+
+&#x9;	/store
+
+
+
+&#x9;	/features
+
+
+
+&#x9;/test
