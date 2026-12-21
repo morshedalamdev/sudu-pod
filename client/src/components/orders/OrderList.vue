@@ -62,8 +62,13 @@ const date = new Intl.DateTimeFormat('en-US', {
           <div v-else class="message" role="status">
             <PackageOpen :size="28" aria-hidden="true" />
             <strong>{{ filters.status || filters.dueDate ? 'No matching orders' : 'No orders yet' }}</strong>
-            <p>{{ filters.status || filters.dueDate ? 'Try a different status or due date.' : 'Create an order to start
-              your production queue.' }}</p>
+            <p>
+              {{
+                filters.status || filters.dueDate
+                  ? 'Try a different status or due date.'
+                  : 'Create an order to start your production queue.'
+              }}
+            </p>
           </div>
         </td>
       </tr>

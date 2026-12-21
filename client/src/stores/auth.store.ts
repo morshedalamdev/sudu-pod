@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 
 import { ApiError, request } from '../lib/http'
+import { forgetDraft } from '../utils/draft'
 import type { Credentials, LoginResponse } from '../types/user.types'
 
 const is401 = (error: unknown): boolean => {
@@ -159,6 +160,10 @@ export const useAuthStore = defineStore('auth', () => {
                 error.value = 'Could not confirm logout. Try again.'
             }
         } finally {
+            if (!session.value) {
+                forgetDraft();
+            }
+
             busy.value = false;
         }
     }
