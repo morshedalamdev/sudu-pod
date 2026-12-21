@@ -1,0 +1,11 @@
+I have develop complete backend and tested APIs. now I need you to complete phase 5 (Backend: Test case). Your should create test case for&#x20;
+
+1. login
+2. order flow
+3. order query
+4. auth session
+5. error handling
+
+
+
+Try to use the APIs from a user perspective and test every possibility. 

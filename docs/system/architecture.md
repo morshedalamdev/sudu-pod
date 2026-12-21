@@ -1,125 +1,101 @@
-# Production order architecture
+# Backend architecture
 
-## Scope and boundaries
+[Setup](setup.md) · [API walkthrough](api.md) · [SQLite](database.md) · [Testing](testing.md)
 
-Start with one Vue application and one modular Express process. A manager can eventually create an order, find it in a filtered page and advance its status. A single SQLite file lets the server commit an order change and its history together.
+One Express process serves authentication and production orders under `/api`. It opens one SQLite connection and passes it to the application factory. The implementation groups files by layer, with separate auth and order routes, services and repositories. A manager can use all six endpoints directly. The Vue shell exists, while Pinia stores, Axios requests and the dashboard are future work.
 
-Phase 1 runs the Vue shell and the Express listener. The order contracts describe the proposed interfaces. All business behavior in the diagram is planned.
+## Request flow
 
 ```mermaid
 flowchart TB
-  subgraph client["Browser · Vue 3"]
-    views["Login and production orders"]
-    stores["Pinia session and order stores"]
-    http["Axios client"]
-    views -->|actions| stores
-    stores -->|reactive state| views
-    stores -->|operations| http
-  end
-  subgraph server[" "]
-    routes["Node.js · Express router"]
-    auth["Auth module · login, refresh, logout"]
-    guard["Access token guard"]
-    errors["HTTP error mapping"]
-    subgraph orders[" "]
-      handler["Order handler"]
-      service["Order service"]
-      repo["Order repository"]
-      handler --> service --> repo
-    end
-    routes -->|auth routes| auth
-    routes -->|order routes| guard
-    guard -->|actor and request| handler
-    guard -.->|rejected| errors
-    handler -.->|failure| errors
-    auth -.->|failure| errors
-  end
-  http -->|REST under /api| routes
-  auth -->|manager and sessions| db[("SQLite")]
-  repo -->|orders and release records| db
-  style client fill:#fffbf5,stroke:#9ab4a1,color:#06390c
-  style server fill:#fffbf5,stroke:#9ab4a1
-  style orders fill:#e1faf0,stroke:#35e5a2
-  classDef layer fill:#fff,stroke:#507b59,color:#06390c
-  class views,stores,http,routes,auth,guard,handler,service,repo,errors,db layer
+  caller["HTTP client"] --> router["Express · /api"]
+  router -->|"/auth"| origin["Origin check"]
+  origin --> auth["Auth routes and guards"]
+  auth --> session["AuthService"]
+  session --> users["AuthRepository"]
+  router -->|"/orders"| guard["Bearer access guard"]
+  guard --> handler["Order handlers and Zod"]
+  handler --> orders["OrdersService"]
+  orders --> storage["OrdersRepository"]
+  users --> db[("SQLite")]
+  storage --> db
+  orders -.-> score["Priority calculation"]
+  classDef layer fill:#fffbf5,stroke:#507b59,color:#06390c
+  classDef service fill:#e1faf0,stroke:#239767,color:#06390c
+  class caller,router,origin,auth,guard,handler,users,storage,db,score layer
+  class session,orders service
 ```
 
-The arrows show calls and dependencies. Results return through the caller. The browser never imports server modules. The handler owns the HTTP boundary, so changing storage leaves Vue and the HTTP payloads alone.
+The diagram shows the main calls. The order guard also uses `AuthService` to check the live session. Both branches use the same JSON parser and final error handler.
 
-| Location | Responsibility |
+| Boundary | Code and responsibility |
 | --- | --- |
-| [client/src/features](../../client/src/features) | Present login and dashboard state, handle accessible controls and emit user intent. |
-| [client/src/store](../../client/src/store) | Pinia owns session state, the current page, query, totals, pending actions and errors. Components can share that state without duplicating requests. |
-| [client/src/api](../../client/src/api) | One Axios client carries credentials, serializes query parameters and coordinates refresh. Vite forwards relative `/api` requests locally. |
-| [server/src/app.ts](../../server/src/app.ts) | Compose middleware and mount the routers. Install the order access guard before attaching any operations. Centralize HTTP error responses here. |
-| [Auth module](../../server/src/modules/auth) | Own the manager identity and session lifecycle. Use Argon2 for passwords, jose for JWTs, cookie for the refresh cookie and express-rate-limit for login attempts. |
-| [Order handler](../../server/src/modules/orders/orders.handler.ts) | Use Zod to parse path, body and query input. Take the actor ID from the authenticated request. Pass typed values to the service. |
-| [Order service](../../server/src/modules/orders/orders.service.ts) | Enforce business rules, choose initial status, check transitions and determine priority. Accept a repository dependency so tests can substitute storage. |
-| [Order repository](../../server/src/modules/orders/orders.repository.ts) | Query and count matching rows, bind values, map allowed sort keys to columns, and commit a mutation with its release record. |
-| [database.ts](../../server/src/database.ts) and [db/seed](../../server/db/seed) | Own connection setup and the one-manager seed respectively. Only a type export and the seed directory exist today. |
+| Startup | [server.ts](../../server/src/server.ts) validates configuration, opens the database and listens on loopback. SIGINT or SIGTERM closes the listener and then the database. [app.ts](../../server/src/app.ts) constructs Express without starting a listener, so tests can supply a private database. |
+| Composition | [routes/index.ts](../../server/src/routes/index.ts) constructs the repositories, services and guards. Auth origin checks run before the shared 16 KiB JSON parser. The parser runs before route-specific guards. |
+| HTTP | [Auth routes](../../server/src/routes/auth.routes.ts) translate credentials and cookies. [Order routes and handlers](../../server/src/routes/orders.routes.ts) validate headers, query, path and body. Writes take their actor ID from the verified session. |
+| Domain rules | [AuthService](../../server/src/services/auth.service.ts) checks credentials, issues and verifies tokens, rotates sessions and signs out. [OrdersService](../../server/src/services/orders.service.ts) supplies the plant zone, enforces creation and transition rules and resolves duplicate requests. |
+| Storage | [AuthRepository](../../server/src/repositories/users.repository.ts) reads users and persists sessions. [OrdersRepository](../../server/src/repositories/orders.repository.ts) owns filtering, pagination, conditional writes and duplicate detection. Each mutation and its audit entry commit together. |
+| Errors | [Error middleware](../../server/src/middlewares/error.middleware.ts) maps validation, authentication, parser and order failures to HTTP status codes and JSON. Unmatched routes get an explicit 404. The [API reference](api.md#error-responses) lists client-visible outcomes. |
 
-## Proposed HTTP contract
+## Session renewal
 
-The paths and token lifetimes come from the project brief. The payload shapes, status codes and storage choices below are proposals for phases 2–4.
+The [login limiter](../../server/src/middlewares/auth.middleware.ts) tracks failed attempts in process memory. The service checks an Argon2id password hash and uses a fallback hash for unknown users. A successful login revokes previous sessions for that manager. The API returns the access JWT in JSON and sends the refresh JWT in an HTTP-only cookie scoped to `/api/auth`.
 
-| Method and path | Required credential | Intended success |
-| --- | --- | --- |
-| `POST /api/auth/login` | Public, with login throttling | 200 with an access token and a refresh cookie |
-| `POST /api/auth/refresh` | Valid refresh credential | 200 with a replacement access token and rotated refresh cookie |
-| `POST /api/auth/logout` | Valid access token | 204 after revoking the session and clearing the cookie |
-| `GET /api/orders` | Bearer access token | 200 with `items` and the total matching count before pagination |
-| `POST /api/orders` | Bearer access token | 201 with the created order |
-| `PATCH /api/orders/:id` | Bearer access token | 200 with the updated order |
-
-### Session renewal
-
-Plan for one manager created by the seed. The dashboard waits for an authenticated session. The server independently checks the access token before any order operation. The proposed client keeps the 15-minute access JWT in memory and the 7-day refresh token in an HTTP-only cookie. Protect refresh with the refresh credential itself so it can work after access expires.
+The [JWT helper](../../server/src/utils/jwt.ts) uses `jose` with HS256, issuer `sudu-auth`, distinct token types and separate audiences for orders and refresh. The access guard also looks up the session in SQLite. This lets logout or a newer login invalidate an otherwise unexpired token. Refresh rotation replaces the stored digest, so only one request can consume a given refresh cookie.
 
 ```mermaid
 sequenceDiagram
-  participant UI as Pinia
-  participant API as Axios
-  participant Auth as Auth module
-  participant Orders as Protected order routes
-  UI->>API: Request an order operation
-  API->>Orders: Send bearer access token
-  alt Access accepted
-    Orders-->>API: Order result
-    API-->>UI: Update state
-  else Access rejected before the handler
-    Orders-->>API: 401
-    API->>Auth: POST /api/auth/refresh with refresh cookie
-    alt Refresh accepted
-      Auth-->>API: New access JWT and replacement cookie
-      API->>Orders: Retry original operation once
-      Orders-->>API: Result or final error
-      API-->>UI: Settle original action
-    else Refresh rejected
-      Auth-->>API: 401
-      API-->>UI: Clear session and show login
-    end
+  participant Client
+  participant API as Order routes
+  participant Auth as Auth routes
+  participant DB as SQLite
+  Client->>API: Request with expired access token
+  API-->>Client: 401 and Bearer challenge
+  Client->>Auth: POST /api/auth/refresh with cookie
+  Auth->>DB: Check session and conditionally rotate digest
+  alt Session active and rotation succeeds
+    DB-->>Auth: Change and audit entry committed
+    Auth-->>Client: 200, new access token and cookie
+    Client->>API: Retry the original order request once
+    API-->>Client: Order result or error
+  else Session expired, revoked or already rotated
+    Auth-->>Client: 401, sign in again
   end
 ```
 
-Concurrent 401 responses should share one refresh request. Preserve each original method, path, query and body. Retry only order requests rejected by the guard and stop after one replay. A second 401 ends the session. Login, refresh and logout do not enter this loop. A timeout on a write can leave its outcome unknown, so the client must avoid automatically replaying it.
+Access lasts up to 15 minutes. Rotation preserves the original seven-day deadline. Both tokens are capped at that deadline. Rotation alone does not revoke an earlier access JWT for the same active session.
 
-### Order operations
+**Client integration.** The diagram shows the sequence used by the [session tests](../../server/test/auth-session.test.ts). The planned Axios client should share one refresh among concurrent order requests, preserve the original method, URL, body and creation key, and stop after one retry. Login, refresh and logout must stay outside that retry loop. A network timeout can leave a write's outcome unknown. Reuse the same creation key for a retry or check the current status before resubmitting a transition.
 
-The [draft types](../../server/src/modules/orders/orders.types.ts) assume numeric IDs, calendar dates in `YYYY-MM-DD`, one-based pages and synchronous repository calls for `better-sqlite3`.
+## Order decisions
 
-- **List.** Accept `page`, `pageSize`, `status`, `dueDate`, `priorityScore`, `sortBy` and `sortDirection` as URL query parameters. Propose exact-match filters. Sort by `status`, `dueDate` or `priorityScore` in `asc` or `desc` order, using ID to break ties. Status order follows the production cycle. Apply filters before counting and paging. An empty page is a successful result.
-- **Create.** Require a trimmed product name of at least two characters, a positive numeric quantity and a valid due date after today. Start at **Pending**. The server determines the mock priority from quantity and due date. Larger quantities and closer due dates should increase urgency. The client supplies neither status nor score on creation.
-- **Change status.** Accept only a target status. Allow **Pending → In Progress → Completed** one step at a time. Check the current status when writing so a stale action cannot duplicate a change.
-- **Release records.** Interpret the requested record as an audit entry for each successful database-changing API action, including persisted session changes. Record the actor, action, affected ID and timestamp in the same transaction. Exclude credentials and token values. Reads, validation failures and rolled-back changes produce no entry.
-- **Errors.** Use a consistent JSON error with a code, message and optional field errors. Proposed outcomes are 400 for invalid input, 401 for rejected credentials, 404 for an unknown order, 409 for a conflicting transition, 429 for login throttling and 500 for unexpected failures.
+- **Validation.** [Zod schemas](../../server/src/schemas/orders.schema.ts) define accepted request shapes. [TypeScript types](../../server/src/types/order.types.ts) derive from those schemas. Product names are trimmed, positive fractional quantities are allowed and due dates are calendar dates in the server's local zone. The list response reports that zone as `plantTimeZone`.
+- **Creation.** An immediate transaction first looks up an optional key for the actor. A matching retry returns the original Pending receipt. For a new request, the service checks that the due date is in the future, assigns Pending and computes priority. The repository inserts the order, optional key mapping and audit entry.
+- **Transitions.** Only Pending → In Progress → Completed is allowed. The service checks the next step. The repository includes the previously read status in the update condition. If another request changed it, the caller receives 409 without a duplicate audit entry.
+- **Listing.** The repository binds filter values and chooses sort expressions from a fixed mapping. It counts matches and fetches one page in the same read transaction. An ID tie-breaker keeps equal sort values in a consistent order.
 
-### Decisions left to implementation
+### Priority score
 
-Confirm the business time zone for “today”, fractional quantity handling, pagination limits, login rate window, score range, scoring formula and whether scores change with time. The UI only needs status and date filters. The API also supports filtering by score in the design. These choices can be adjusted before wiring the client.
+The [mock priority function](../../server/src/services/priority.service.ts) is a deterministic ranking rule. No model or external AI service runs. Urgency contributes up to 60 points and volume approaches 40. The service rounds the sum once and stores it when the order is created.
+
+```text
+days    = max(1, calendar days until the due date)
+urgency = 840 / (13 + days)
+volume  = 40 × quantity / (quantity + 100)
+score   = round(urgency + volume)
+```
+
+For 100 units due tomorrow the score is **80**. The same quantity due in 15 days scores **50**. Scores do not change as the deadline approaches. If managers need a live urgency ranking, the scoring policy and the stored priority index will need a coordinated update.
+
+## Why these choices fit the prototype
+
+Express keeps the REST surface small. TypeScript checks internal contracts while Zod checks untrusted input at runtime. SQLite with `better-sqlite3` removes the need for a separate database server and keeps multi-step writes transactional. The trade-off is synchronous database work on the Node process and one SQLite writer at a time. JWTs identify the session, while the database check makes revocation immediate at the cost of a lookup on protected requests.
+
+The seed creates one manager. The order list is shared across authenticated users if more are added manually. Actor IDs provide attribution and scope creation keys. They do not partition the queue by tenant. The backend uses one plant calendar per server process.
 
 ## Growth path
 
-1. **Thousands of orders.** Limit page sizes and request only the visible page. Inspect query plans for common filters before adding indexes such as `(status, due_date, id)`. Consider cursor pagination if deep offsets become expensive.
-2. **Concurrent writes.** Keep SQLite transactions short and measure write contention. If it becomes a constraint, replace the repository with a PostgreSQL adapter and migrate session data to shared storage. An asynchronous driver will require async service and repository signatures.
-3. **Multiple instances.** Share session revocation and rate-limit state before distributing traffic across processes. Add a load balancer when one instance cannot keep up. Cache only measured hot reads with an invalidation plan for writes.
-4. **Independent order service.** If orders need independent releases or scaling, move the module and its owned data behind a service boundary. Keep the public routes stable, forward verified identity, and let the order service own its release records. Publish committed changes to downstream systems through a transactional outbox if needed.
+1. **Thousands of orders.** Start with the existing 100-row limit and [indexes](database.md#listing-and-inspection). Inspect query plans and latency for combined filters, exact counts and the workflow-status `CASE` sort. If deep offsets become expensive, use a cursor carrying the sort value and ID.
+2. **More writers.** Measure lock contention and event-loop delays. If writes become a bottleneck, move the repository implementations to PostgreSQL and adapt service calls for asynchronous queries. Preserve conditional transitions, unique creation keys and atomic audit writes.
+3. **Multiple processes.** Share session state, signing configuration, plant time zone and login counters before load balancing. Cache only measured hot reads, with invalidation after committed changes.
+4. **Independent order service.** Keep the public paths stable and move order handlers, rules, storage and audit writes together. Define how the service receives a verified actor and checks revocation. Replace cross-database user foreign keys with stable actor identifiers. If downstream systems need events, write an outbox entry in the order transaction and publish after commit.

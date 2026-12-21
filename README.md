@@ -1,44 +1,59 @@
 # sudo-pod
 
-A production order dashboard for manufacturing managers at SuDu AI.
+A production order dashboard for manufacturing managers at SuDu AI. The backend supports signing in, creating orders, listing work by priority or deadline and advancing orders from **Pending → In Progress → Completed**.
 
-**Phase 1 is complete.** The Vue app shows a branded development screen. Express starts with empty auth and order routers. All six planned endpoints return 404. There is no database, seed user, authentication, order processing or connected dashboard yet.
+**Phase 6 is complete.** All six API endpoints are available. The Vue app still displays a development screen. The [delivery plan](docs/plan/phases.md) tracks the remaining dashboard work.
 
-## Run locally
+## Run the backend locally
 
-Use Node.js 24.12 or newer within the 24.x line and npm 11. The setup was verified with Node 24.24.0 and npm 11.6.2. From the repository root, use the following commands. Skip the first two if you already have the matching Node version without nvm.
+Use Node.js 24.12 or later in the 24.x line and npm 11. From a fresh checkout, run these commands at the repository root in a POSIX shell. Skip the first two if you already have the required Node version.
 
 ```sh
 nvm install
 nvm use
 npm ci
-npm run dev
+mkdir -p server/data
+npm run setup -w server
+PORT=3100 npm run dev -w server
 ```
 
-Open [the Vue app](http://127.0.0.1:5180). Vite proxies `/api` to Express at `http://127.0.0.1:3100`. No environment file or credentials are needed. Stop both processes with Ctrl+C.
+With the default local configuration, setup creates `server/.env` with a signing secret, a `manager` username and a generated password. It initializes `server/data/database.sqlite` and seeds that manager once. Keep the environment file private. Repeating setup preserves an existing account.
 
-If port 3100 is busy, run `PORT=3101 npm run dev` in a POSIX shell to change both Express and the proxy target. For a different client port, run `npm run dev -w server` and `npm run dev -w client -- --port 5181` in separate terminals. Run `npm ci` again after changing Node versions to reinstall the native modules.
+In another terminal, confirm that the API rejects an anonymous request.
 
-| Command from the root | Purpose |
+```sh
+curl -i http://127.0.0.1:3100/api/orders
+```
+
+Expect `401 Unauthorized` and `{"message":"Sign in again."}`. Follow the [API walkthrough](docs/system/api.md) to sign in, create an order and start production. The examples use port 3100 to match Vite’s proxy target. Express defaults to 3000. See [run modes](docs/system/setup.md#other-run-modes) for the compiled server and optional Vue shell.
+
+## Backend guides
+
+| Guide | What to look up |
 | --- | --- |
-| `npm run typecheck` | Check both workspaces, including test files |
-| `npm run build` | Bundle Vue in `client/dist` and compile the server in `server/dist` |
-| `npm start -w server` | Start the compiled server after a build |
-| `npm run preview -w client` | Preview the built client locally |
-| `npm test` | Run Vitest and Jest once |
-| `npm test -w server` or `npm test -w client` | Run one workspace's suite |
+| [Setup and configuration](docs/system/setup.md) | Environment variables, seed behavior, local ports, builds and troubleshooting |
+| [Architecture](docs/system/architecture.md) | Request flow, session renewal, priority calculation, decisions and scaling |
+| [SQLite database](docs/system/database.md) | Tables, indexes, transaction boundaries, audit records and safe inspection |
+| [REST API](docs/system/api.md) | All six endpoints, runnable requests, response examples, filters, retries and errors |
+| [Testing strategy](docs/system/testing.md) | Suite rationale, isolation, focused commands and coverage limits |
 
-## Architecture
+## Architecture and assumptions
 
-One npm workspace per application keeps the browser and server builds separate while sharing TypeScript, test tooling and a lockfile. Node runs the server's erasable TypeScript in development. Use explicit `.ts` extensions for relative server imports. The build rewrites them to `.js` for Node.
+The project uses npm workspaces for the Vue client and the TypeScript server. Express routes authenticate requests and validate input with Zod. Services apply session and order rules. Repositories use `better-sqlite3` to commit each successful write with its audit record. SQLite keeps local setup simple. Argon2id protects stored passwords and `jose` handles JWTs. Checking the session on protected requests makes logout effective immediately.
 
-The planned Vue 3 dashboard uses Pinia for shared order and session state. Axios carries REST requests to Express. An access guard protects the order module. Its handler translates HTTP, the service applies order rules and the repository owns SQLite operations. Auth is a separate module. Splitting [app composition](server/src/app.ts) from [the network listener](server/src/main.ts) lets tests import Express without opening a port.
+The initial deployment assumes one manager, one shared order queue and one plant time zone. The server calculates a mock priority from quantity and days until delivery when each order is created. The planned Vue 3 dashboard will use Pinia for shared state and Axios for requests.
 
-The first version assumes one seeded manager and one application process. SQLite with `better-sqlite3` keeps the prototype local. For thousands of orders, bound page sizes and index common filters. If concurrent writes become a bottleneck, move the repository to a shared database before adding API replicas. The [architecture and design decisions](docs/system/architecture.md) cover the request flows, API assumptions, write history and a path to a separate order service.
+For thousands of orders, the API caps pages at 100 rows and uses indexes for common queries. If write contention grows, move persistence to a shared database before scaling the API horizontally. The [growth plan](docs/system/architecture.md#growth-path) covers shared rate limits, load balancing and extracting order management as a separate service.
 
 ## Testing strategy
 
-Both runners currently allow an empty suite. A successful command at this stage verifies tooling only. Phase 5 adds at least two Jest unit tests around real order operations. Phase 12 adds a focused Vue Test Utils test with Vitest. See the [phase plan and test rationale](docs/plan/phases.md) for ownership and acceptance criteria.
+```sh
+npm run typecheck -w server
+npm test -w server
+npm test -w server -- --coverage
+```
+
+Jest runs 33 HTTP scenarios and three isolated service tests. They cover all six endpoints, including session rotation, competing writes and rollback on audit failure. Every HTTP scenario gets its own in-memory SQLite database. After `npm ci`, the tests run independently of the local server, manager credentials and persistent data.
 
 ## Why this matters for manufacturing
 
@@ -49,5 +64,7 @@ Managers spend time asking which orders are open, checking deadlines and copying
 | Date | Tool and exact prompt | Relevant output | How it was used |
 | --- | --- | --- | --- |
 | 2026-12-21 | OpenAI Codex · [Project setup prompt](docs/agent/001-prompt.txt) | [Setup record and review](docs/agent/001-project-setup.md) · [client](client/src) · [server](server/src) · [architecture](docs/system/architecture.md) | Adopted the two-workspace scaffold, empty routers, type contracts and verification steps. The developer retains all business logic. |
+| 2026-12-21 | OpenAI Codex · [Backend test prompt](docs/agent/002-prompt.txt) | [Test code](server/test) · [Phase 5 record](docs/agent/002-backend-tests.md) | Added HTTP scenarios and isolated service tests against the developer’s backend. Updated Jest and the test instructions without changing application logic. |
+| 2026-12-21 | OpenAI Codex · [Backend documentation prompt](docs/agent/003-prompt.txt) | [Backend guides](docs/system) · [Phase 6 record](docs/agent/003-backend-docs.md) | Replaced the initial design proposals with the implemented behavior. Verified the setup, API walkthrough, database inspection and test commands in a disposable copy. |
 
 The [agent records](docs/agent) contain the prompt, relevant output, integration decisions and checks for each use. The developer reviews generated code, tests and documentation.
